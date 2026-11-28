@@ -69,8 +69,16 @@ function hashToken(token) { return crypto.createHash("sha256").update(token).dig
 
 /* ---------------- Tiện ích Google OAuth ---------------- */
 function baseUrl(req) {
-  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0].trim();
+  if (process.env.APP_URL) {
+    return process.env.APP_URL.replace(/\/+$/, "");
+  }
+
+  const proto = String(
+    req.headers["x-forwarded-proto"] || "http"
+  ).split(",")[0].trim();
+
   const host = req.headers["host"] || ("localhost:" + PORT);
+
   return proto + "://" + host;
 }
 function httpsJson(url, opts) {
