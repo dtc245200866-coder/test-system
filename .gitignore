@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Secrets / local environment
+.env
+.env.*
+!.env.example
+
+# Generated output
+dist/
+tools/apk-build/build/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

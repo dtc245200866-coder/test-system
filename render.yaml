@@ -1,0 +1,27 @@
+# Render Blueprint: Node web service + managed PostgreSQL database.
+# Database uses a paid plan so it does not expire after 30 days like Free Postgres.
+# Web service can remain on Free (it may spin down when idle).
+services:
+  - type: web
+    name: testing-assignment-system
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: testing-assignment-system-db
+          property: connectionString
+
+databases:
+  - name: testing-assignment-system-db
+    databaseName: test_system
+    user: test_system_user
+    region: singapore
+    plan: basic-256mb
+    ipAllowList: []
