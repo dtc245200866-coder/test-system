@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build && cp dist/app-single.html dist/index.html"
+  command = "npm run build && cp dist/app-single.html dist/index.html && cp -r frontend/assets dist/assets"
   publish = "dist"
 
 [[redirects]]
