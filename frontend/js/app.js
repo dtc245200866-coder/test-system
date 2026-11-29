@@ -488,6 +488,7 @@
     }
 
     restoreAnswer(q);
+    syncCheckButton();
   }
 
   function renderMcq(q) {
@@ -504,6 +505,7 @@
   function saveAnswer() {
     var q = quiz.questions[quiz.index];
     quiz.answers[quiz.index] = getUserAnswer(q);
+    syncCheckButton();
   }
 
   function restoreAnswer(q) {
@@ -761,6 +763,21 @@
     return false;
   }
 
+  // Đã trả lời đầy đủ toàn bộ câu hỏi chưa?
+  function allQuestionsComplete() {
+    for (var i = 0; i < quiz.questions.length; i++) {
+      if (!isComplete(quiz.questions[i], quiz.answers[i])) return false;
+    }
+    return true;
+  }
+
+  // Khi làm hết toàn bộ câu hỏi -> nút "Kiểm tra" thành "Nộp bài"
+  function syncCheckButton() {
+    var btn = document.getElementById("btnCheck");
+    if (!btn) return;
+    btn.textContent = allQuestionsComplete() ? "Nộp bài" : "Kiểm tra";
+  }
+
   function isCorrect(q, ans) {
     if (q.type === "mcq") return ans === q.answer;
     if (q.type === "multi") {
@@ -777,6 +794,11 @@
   }
 
   document.getElementById("btnCheck").addEventListener("click", function () {
+    // Đã làm hết toàn bộ câu hỏi -> nộp bài (chấm toàn bộ một lần)
+    if (allQuestionsComplete()) {
+      submitQuiz();
+      return;
+    }
     if (quiz.answered) return;
     var q = quiz.questions[quiz.index];
     var ans = getUserAnswer(q);
