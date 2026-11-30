@@ -361,7 +361,7 @@
       div.className = "subject-item" + (s.id === currentSubjectId ? " selected" : "");
       div.innerHTML = '<span class="subject-icon"></span>' +
         '<span class="s-body"><span class="s-name"></span><span class="s-count"></span></span>';
-      div.querySelector(".subject-icon").textContent = s.icon || "📘";
+      div.querySelector(".subject-icon").textContent = "📖";
       div.querySelector(".s-name").textContent = s.name;
       div.querySelector(".s-count").textContent = (s.questions ? s.questions.length : 0) + " câu";
       div.addEventListener("click", function () {
@@ -1167,7 +1167,7 @@
       var s = findSubject(subjectEditId);
       if (s) s.name = name;
     } else {
-      subjects.push({ id: subjectUid(), name: name, icon: "📘", questions: [] });
+      subjects.push({ id: subjectUid(), name: name, icon: "📖", questions: [] });
       currentSubjectId = subjects[subjects.length - 1].id;
     }
     saveSubjects();
@@ -1286,7 +1286,9 @@
     } else if (q.type === "drag") {
       q.pairs.forEach(function (p, i) {
         html += '<div class="detail-opt correct"><span class="dt-letter">' + (i + 1) + '</span>' +
-          '<span><strong>' + escapeHtml(p.term) + '</strong> — ' + escapeHtml(p.definition) + '</span></div>';
+          '<div class="dt-pair"><div><strong>' + escapeHtml(p.term) + '</strong> — ' + escapeHtml(p.definition) + '</div>' +
+          (p.note ? '<div class="dt-note"><strong>Chú thích:</strong> ' + escapeHtml(p.note) + '</div>' : '') +
+          '</div></div>';
       });
     }
     if (q.explanation) {
@@ -1341,7 +1343,7 @@
     editFormState.correctMulti = q && q.type === "multi" ? q.answer.slice() : [0];
     editFormState.pick = q && q.pick ? q.pick : 2;
     editFormState.statements = q && q.type === "tf" ? q.statements.map(function (s) { return { text: s.text, answer: s.answer }; }) : [{ text: "", answer: true }, { text: "", answer: true }];
-    editFormState.pairs = q && q.type === "drag" ? q.pairs.map(function (p) { return { term: p.term, definition: p.definition }; }) : [{ term: "", definition: "" }, { term: "", definition: "" }];
+    editFormState.pairs = q && q.type === "drag" ? q.pairs.map(function (p) { return { term: p.term, definition: p.definition, note: p.note || "" }; }) : [{ term: "", definition: "", note: "" }, { term: "", definition: "", note: "" }];
 
     buildFormBody();
     document.getElementById("editModal").classList.remove("hidden");
@@ -1381,9 +1383,12 @@
       html += '<button type="button" class="btn secondary" id="btnAddStmt">＋ Thêm phát biểu</button>';
     } else if (type === "drag") {
       editFormState.pairs.forEach(function (p, i) {
-        html += '<div class="fbody-row"><input type="text" class="fterm" data-i="' + i + '" value="' + escapeHtml(p.term) + '" placeholder="Khái niệm ' + (i + 1) + '">' +
+        html += '<div class="fpair">' +
+          '<div class="fbody-row"><input type="text" class="fterm" data-i="' + i + '" value="' + escapeHtml(p.term) + '" placeholder="Khái niệm ' + (i + 1) + '">' +
+          '<span class="rm-row" data-i="' + i + '">✕</span></div>' +
           '<textarea class="fdef" data-i="' + i + '" rows="1" placeholder="Phát biểu tương ứng">' + escapeHtml(p.definition) + '</textarea>' +
-          '<span class="rm-row" data-i="' + i + '">✕</span></div>';
+          '<textarea class="fnote" data-i="' + i + '" rows="1" placeholder="Chú thích (không bắt buộc)">' + escapeHtml(p.note || "") + '</textarea>' +
+          '</div>';
       });
       html += '<button type="button" class="btn secondary" id="btnAddPair">＋ Thêm cặp</button>';
     }
@@ -1413,7 +1418,7 @@
     var addStmt = body.querySelector("#btnAddStmt");
     if (addStmt) addStmt.addEventListener("click", function () { editFormState.statements.push({ text: "", answer: true }); buildFormBody(); });
     var addPair = body.querySelector("#btnAddPair");
-    if (addPair) addPair.addEventListener("click", function () { editFormState.pairs.push({ term: "", definition: "" }); buildFormBody(); });
+    if (addPair) addPair.addEventListener("click", function () { editFormState.pairs.push({ term: "", definition: "", note: "" }); buildFormBody(); });
 
     body.querySelectorAll(".fopt").forEach(function (inp) {
       inp.addEventListener("input", function () { editFormState.options[parseInt(inp.dataset.i, 10)] = inp.value; });
@@ -1426,6 +1431,9 @@
     });
     body.querySelectorAll(".fdef").forEach(function (inp) {
       inp.addEventListener("input", function () { editFormState.pairs[parseInt(inp.dataset.i, 10)].definition = inp.value; });
+    });
+    body.querySelectorAll(".fnote").forEach(function (inp) {
+      inp.addEventListener("input", function () { editFormState.pairs[parseInt(inp.dataset.i, 10)].note = inp.value; });
     });
     body.querySelectorAll(".cmark").forEach(function (c) {
       c.addEventListener("change", function () {
@@ -1473,7 +1481,7 @@
       q.statements = editFormState.statements.map(function (s) { return { text: s.text.trim(), answer: s.answer }; });
       if (q.statements.some(function (s) { return !s.text; })) { toast("Vui lòng điền đủ các phát biểu."); return; }
     } else if (type === "drag") {
-      q.pairs = editFormState.pairs.map(function (p) { return { term: p.term.trim(), definition: p.definition.trim() }; });
+      q.pairs = editFormState.pairs.map(function (p) { return { term: p.term.trim(), definition: p.definition.trim(), note: (p.note || "").trim() }; });
       if (q.pairs.some(function (p) { return !p.term || !p.definition; })) { toast("Vui lòng điền đủ khái niệm và phát biểu."); return; }
     }
 
@@ -1598,6 +1606,17 @@
 
   var authForm = document.getElementById("authForm");
   if (authForm) authForm.addEventListener("submit", function (e) { e.preventDefault(); doAuth(); });
+  function togglePassword(btn) {
+    var target = document.getElementById(btn.getAttribute("data-target"));
+    if (!target) return;
+    var show = target.type === "password";
+    target.type = show ? "text" : "password";
+    btn.classList.toggle("revealed", show);
+    btn.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+  }
+  document.querySelectorAll(".pwd-toggle").forEach(function (btn) {
+    btn.addEventListener("click", function () { togglePassword(btn); });
+  });
   var tabLogin = document.getElementById("tabLogin");
   if (tabLogin) tabLogin.addEventListener("click", function () { setAuthMode("login"); });
   var tabSignup = document.getElementById("tabSignup");

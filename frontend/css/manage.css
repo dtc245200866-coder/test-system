@@ -68,3 +68,13 @@
 .fbody-row input[type=text] { flex: 1; }
 .fbody-row .rm-row { cursor: pointer; color: var(--wrong); font-weight: 700; padding: 4px 8px; }
 .correct-mark { color: var(--correct); font-weight: 700; font-size: 13px; white-space: nowrap; }
+
+/* Cặp ghép (kéo thả) trong form thêm/sửa */
+.fpair { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--bg); }
+.fpair .fbody-row { margin-bottom: 6px; }
+.fpair .fbody-row input[type=text] { margin-top: 0; }
+.fpair textarea { margin-top: 8px; }
+
+/* Chú thích của cặp ghép trong màn chi tiết */
+.detail-opt .dt-pair { flex: 1; min-width: 0; }
+.dt-note { margin-top: 6px; padding: 5px 8px; border-radius: 6px; background: var(--chip); color: var(--muted); font-size: 13px; }

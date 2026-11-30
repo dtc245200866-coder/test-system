@@ -9,7 +9,7 @@ window.SEED_SUBJECTS = [
   {
     id: "cnxhkh",
     name: "Chủ nghĩa xã hội khoa học",
-    icon: "✶",
+    icon: "📖",
     questions: [
   // ================== CHƯƠNG 1: NHẬP MÔN CNXHKH ==================
   {
@@ -835,25 +835,25 @@ window.SEED_SUBJECTS = [
   {
     id: "triet-hoc",
     name: "Triết học Mác - Lênin",
-    icon: "🧭",
+    icon: "📖",
     questions: []
   },
   {
     id: "kinh-te-chinh-tri",
     name: "Kinh tế chính trị Mác - Lênin",
-    icon: "📈",
+    icon: "📖",
     questions: []
   },
   {
     id: "lich-su-dang",
     name: "Lịch sử Đảng Cộng sản Việt Nam",
-    icon: "🚩",
+    icon: "📖",
     questions: []
   },
   {
     id: "tu-tuong-hcm",
     name: "Tư tưởng Hồ Chí Minh",
-    icon: "⭐",
+    icon: "📖",
     questions: []
   }
 ];

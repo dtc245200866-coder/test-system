@@ -52,6 +52,17 @@ body {
   width: 100%; margin-top: 4px; padding: 10px 11px; border: 1px solid var(--border);
   border-radius: 8px; background: var(--bg); color: var(--text); font-size: 15px; font-family: inherit;
 }
+.pwd-wrap { position: relative; display: block; margin-top: 4px; }
+.pwd-wrap input { width: 100%; margin-top: 0; padding-right: 42px; }
+.pwd-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  border: none; background: transparent; color: var(--muted); cursor: pointer;
+  padding: 6px; line-height: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+.pwd-toggle:hover { color: var(--text); }
+.pwd-toggle .eye-off { display: none; }
+.pwd-toggle.revealed .eye { display: none; }
+.pwd-toggle.revealed .eye-off { display: inline; }
 .auth-actions { display: flex; gap: 10px; margin-top: 4px; }
 .auth-actions .btn { flex: 1; }
 .auth-msg { margin: 12px 0 0; min-height: 18px; color: var(--wrong); }
