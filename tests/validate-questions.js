@@ -35,8 +35,15 @@ for (const subject of subjects || []) {
       for (const st of q.statements || []) if (!st.text || typeof st.answer !== "boolean") errors.push(`${label}: statement phải có text và answer boolean`);
     }
     if (q.type === "drag") {
-      if (!Array.isArray(q.pairs) || q.pairs.length < 2) errors.push(`${label}: drag cần ít nhất 2 pairs`);
-      for (const pair of q.pairs || []) if (!pair.term || !pair.definition) errors.push(`${label}: pair thiếu term/definition`);
+      if (!Array.isArray(q.terms) || q.terms.length < 2) errors.push(`${label}: drag cần ít nhất 2 khái niệm (terms)`);
+      if (!Array.isArray(q.statements) || !q.statements.length) errors.push(`${label}: drag thiếu statements[]`);
+      for (const st of q.statements || []) {
+        if (!st.definition) errors.push(`${label}: statement thiếu definition`);
+        if (!Array.isArray(st.matches) || !st.matches.length) errors.push(`${label}: statement cần ít nhất 1 matches`);
+        for (const t of st.matches || []) {
+          if (!Number.isInteger(t) || t < 0 || t >= (q.terms || []).length) errors.push(`${label}: matches trỏ ngoài terms`);
+        }
+      }
     }
   }
 }

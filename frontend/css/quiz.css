@@ -106,11 +106,17 @@
 .drag-target .target-text { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
 .drag-target .slot {
   border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 10px;
-  min-height: 38px; display: flex; align-items: center; font-weight: 600; font-size: 14px; gap: 8px;
+  min-height: 38px; display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; font-size: 14px; gap: 8px;
   background: var(--card); color: var(--muted);
 }
 .drag-target .slot.filled { color: var(--text); }
 .drag-target .slot .rm { margin-left: auto; cursor: pointer; color: var(--muted); font-weight: 700; }
+.chip-mini {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--chip); border: 1px solid var(--chip-border); border-radius: 8px;
+  padding: 3px 8px; font-size: 13px; font-weight: 600; color: var(--text);
+}
+.chip-mini .rm { cursor: pointer; color: var(--muted); font-weight: 700; margin-left: 2px; }
 .drag-target.correct { border-color: var(--correct); background: var(--correct-soft); }
 .drag-target.wrong { border-color: var(--wrong); background: var(--wrong-soft); }
 

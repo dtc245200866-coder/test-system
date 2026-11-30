@@ -111,6 +111,26 @@
     saveHistory(list);
   }
 
+  // Di trú câu kéo thả từ định dạng cũ (pairs) sang định dạng mới (terms + statements)
+  function migrateSubjectsArray(list) {
+    (list || []).forEach(function (s) {
+      (s.questions || []).forEach(function (q) {
+        if (q && q.type === "drag" && Array.isArray(q.pairs) && !Array.isArray(q.terms)) {
+          var terms = [];
+          var statements = [];
+          q.pairs.forEach(function (p, i) {
+            terms.push(p.term || "");
+            statements.push({ definition: p.definition || "", note: p.note || "", matches: [i] });
+          });
+          q.terms = terms;
+          q.statements = statements;
+          delete q.pairs;
+        }
+      });
+    });
+    return list;
+  }
+
   /* ---------------- Dữ liệu ---------------- */
   function loadLocalSubjects() {
     try {
@@ -118,7 +138,7 @@
       if (!raw && !userId) raw = localStorage.getItem(STORAGE_KEY); // chỉ di trú dữ liệu cũ khi chưa đăng nhập
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed) && parsed.length) return migrateSubjectsArray(parsed);
       }
     } catch (e) { /* bỏ qua, dùng seed */ }
     var seed = JSON.parse(JSON.stringify(window.SEED_SUBJECTS || []));
@@ -133,14 +153,14 @@
         }
       }
     } catch (e2) { /* bỏ qua */ }
-    return seed;
+    return migrateSubjectsArray(seed);
   }
 
   function loadSubjects() {
     if (userId) {
       return api("/api/data").then(function (res) {
         if (res && Array.isArray(res.data)) {
-          subjects = res.data;
+          subjects = migrateSubjectsArray(res.data);
           return;
         }
         // Chưa có dữ liệu trên cloud -> nạp từ local rồi đồng bộ lên
@@ -537,7 +557,7 @@
     } else if (q.type === "drag") {
       if (ans) {
         dragState.assigned = {};
-        for (var k in ans) dragState.assigned[k] = ans[k];
+        for (var k in ans) dragState.assigned[k] = ans[k].slice();
         refreshDrag(card, q);
       }
     }
@@ -579,17 +599,17 @@
   }
 
   function renderDrag(q) {
-    dragState.termOrder = shuffle(q.pairs.map(function (_, i) { return i; }));
+    dragState.termOrder = shuffle(q.terms.map(function (_, i) { return i; }));
     var html = '<div class="drag-zone">';
-    html += '<div class="drag-pool"><h4>Kéo thả hoặc bấm chọn</h4><p class="drag-hint">Trên điện thoại: bấm chọn một đáp án, rồi bấm vào ô tương ứng.</p>';
+    html += '<div class="drag-pool"><h4>Kéo thả hoặc bấm chọn</h4><p class="drag-hint">Trên điện thoại: bấm chọn một khái niệm, rồi bấm vào ô phát biểu tương ứng. Một phát biểu có thể nhận nhiều khái niệm.</p>';
     dragState.termOrder.forEach(function (ti) {
       html += '<div class="chip" draggable="true" data-term="' + ti + '">' +
-        escapeHtml(q.pairs[ti].term) + "</div>";
+        escapeHtml(q.terms[ti]) + "</div>";
     });
     html += "</div><div class='drag-targets'><h4>Thả vào phát biểu tương ứng</h4>";
-    q.pairs.forEach(function (p, i) {
+    q.statements.forEach(function (st, i) {
       html += '<div class="drag-target" data-target="' + i + '">' +
-        '<div class="target-text">' + escapeHtml(p.definition) + "</div>" +
+        '<div class="target-text">' + escapeHtml(st.definition) + "</div>" +
         '<div class="slot" data-slot="' + i + '"><span class="ph">— Thả vào đây —</span></div>' +
         "</div>";
     });
@@ -654,14 +674,14 @@
         chip.classList.add("selected-chip");
       });
       chip.addEventListener("dragend", function () { chip.classList.remove("selected-chip"); });
-      // click để chọn
+      // click để chọn / bỏ chọn
       chip.addEventListener("click", function () {
         if (quiz.answered) return;
         var ti = parseInt(chip.dataset.term, 10);
-        if (dragState.assigned && Object.values(dragState.assigned).indexOf(ti) !== -1) return;
+        if (assignedTargetOf(ti) != null) return;
         card.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected-chip"); });
-        dragState.selected = ti;
-        chip.classList.add("selected-chip");
+        dragState.selected = (dragState.selected === ti) ? null : ti;
+        chip.classList.toggle("selected-chip", dragState.selected === ti);
       });
     });
 
@@ -680,21 +700,39 @@
     });
   }
 
+  function assignedTargetOf(termIdx) {
+    for (var k in dragState.assigned) {
+      if (dragState.assigned[k].indexOf(termIdx) !== -1) return parseInt(k, 10);
+    }
+    return null;
+  }
+
   function placeTerm(card, q, termIdx, targetIdx) {
     if (quiz.answered) return;
-    // trả term cũ trong slot này về pool
-    for (var key in dragState.assigned) {
-      if (dragState.assigned[key] === termIdx) delete dragState.assigned[key];
+    // gỡ khái niệm khỏi phát biểu cũ (nếu có) trước khi đặt sang phát biểu mới
+    for (var k in dragState.assigned) {
+      var arr = dragState.assigned[k];
+      var p = arr.indexOf(termIdx);
+      if (p !== -1) {
+        arr.splice(p, 1);
+        if (!arr.length) delete dragState.assigned[k];
+      }
     }
-    dragState.assigned[targetIdx] = termIdx;
+    if (!dragState.assigned[targetIdx]) dragState.assigned[targetIdx] = [];
+    if (dragState.assigned[targetIdx].indexOf(termIdx) === -1) dragState.assigned[targetIdx].push(termIdx);
     dragState.selected = null;
     refreshDrag(card, q);
     saveAnswer();
   }
 
-  function removeTerm(card, q, targetIdx) {
+  function removeTerm(card, q, targetIdx, termIdx) {
     if (quiz.answered) return;
-    delete dragState.assigned[targetIdx];
+    var arr = dragState.assigned[targetIdx];
+    if (!arr) return;
+    var p = arr.indexOf(termIdx);
+    if (p === -1) return;
+    arr.splice(p, 1);
+    if (!arr.length) delete dragState.assigned[targetIdx];
     refreshDrag(card, q);
     saveAnswer();
   }
@@ -702,18 +740,19 @@
   function refreshDrag(card, q) {
     card.querySelectorAll(".chip").forEach(function (chip) {
       var ti = parseInt(chip.dataset.term, 10);
-      var used = Object.values(dragState.assigned).indexOf(ti) !== -1;
-      chip.classList.toggle("used", used);
-      chip.classList.remove("selected-chip");
+      chip.classList.toggle("used", assignedTargetOf(ti) != null);
+      chip.classList.toggle("selected-chip", dragState.selected === ti);
     });
     card.querySelectorAll(".drag-target").forEach(function (target) {
       var i = parseInt(target.dataset.target, 10);
       var slot = target.querySelector(".slot");
-      var assigned = dragState.assigned[i];
-      if (assigned != null) {
+      var arr = dragState.assigned[i] || [];
+      if (arr.length) {
         slot.classList.add("filled");
-        slot.innerHTML = '<span>' + escapeHtml(q.pairs[assigned].term) +
-          '</span><span class="rm" data-rm="' + i + '">✕</span>';
+        slot.innerHTML = arr.map(function (ti) {
+          return '<span class="chip-mini">' + escapeHtml(q.terms[ti]) +
+            '<span class="rm" data-rm="' + i + '" data-term="' + ti + '">✕</span></span>';
+        }).join("");
       } else {
         slot.classList.remove("filled");
         slot.innerHTML = '<span class="ph">— Thả vào đây —</span>';
@@ -722,7 +761,7 @@
     card.querySelectorAll(".rm").forEach(function (rm) {
       rm.addEventListener("click", function (e) {
         e.stopPropagation();
-        removeTerm(card, q, parseInt(rm.dataset.rm, 10));
+        removeTerm(card, q, parseInt(rm.dataset.rm, 10), parseInt(rm.dataset.term, 10));
       });
     });
   }
@@ -749,7 +788,7 @@
     }
     if (q.type === "drag") {
       var assigned = {};
-      for (var k in dragState.assigned) assigned[k] = dragState.assigned[k];
+      for (var k in dragState.assigned) assigned[k] = dragState.assigned[k].slice();
       return assigned;
     }
     return null;
@@ -759,7 +798,10 @@
     if (q.type === "mcq") return ans != null;
     if (q.type === "multi") return Array.isArray(ans) && ans.length === (q.pick || 2);
     if (q.type === "tf") return Array.isArray(ans) && !ans.some(function (a) { return a == null; });
-    if (q.type === "drag") return ans != null && Object.keys(ans).length === q.pairs.length;
+    if (q.type === "drag") {
+      if (!ans) return false;
+      return q.statements.every(function (_, i) { return ans[i] && ans[i].length > 0; });
+    }
     return false;
   }
 
@@ -788,7 +830,11 @@
       return q.statements.every(function (st, i) { return ans[i] === st.answer; });
     }
     if (q.type === "drag") {
-      return q.pairs.every(function (_, i) { return ans[i] === i; });
+      return q.statements.every(function (st, i) {
+        var got = (ans[i] || []).slice().sort(function (a, b) { return a - b; });
+        var want = st.matches.slice().sort(function (a, b) { return a - b; });
+        return JSON.stringify(got) === JSON.stringify(want);
+      });
     }
     return false;
   }
@@ -861,7 +907,9 @@
     if (q.type === "drag") {
       card.querySelectorAll(".drag-target").forEach(function (target) {
         var i = parseInt(target.dataset.target, 10);
-        target.classList.add(ans[i] === i ? "correct" : "wrong");
+        var got = (ans[i] || []).slice().sort(function (a, b) { return a - b; });
+        var want = q.statements[i].matches.slice().sort(function (a, b) { return a - b; });
+        target.classList.add(JSON.stringify(got) === JSON.stringify(want) ? "correct" : "wrong");
       });
     }
   }
@@ -959,7 +1007,10 @@
     if (q.type === "multi") return q.answer.map(function (i) { return String.fromCharCode(65 + i); }).join(", ") +
       " — " + q.answer.map(function (i) { return q.options[i]; }).join("; ");
     if (q.type === "tf") return q.statements.map(function (s, i) { return (i + 1) + ") " + (s.answer ? "Đúng" : "Sai"); }).join("; ");
-    if (q.type === "drag") return q.pairs.map(function (p) { return p.definition.split(" ").slice(0, 4).join(" ") + "… → " + p.term; }).join("; ");
+    if (q.type === "drag") return q.statements.map(function (st) {
+      var terms = st.matches.map(function (ti) { return q.terms[ti]; }).join(", ");
+      return st.definition.split(" ").slice(0, 4).join(" ") + "… → " + terms;
+    }).join("; ");
     return "";
   }
 
@@ -1284,10 +1335,11 @@
           '<span class="dt-ok">' + (st.answer ? "Đúng" : "Sai") + '</span></div>';
       });
     } else if (q.type === "drag") {
-      q.pairs.forEach(function (p, i) {
+      q.statements.forEach(function (st, i) {
+        var terms = st.matches.map(function (ti) { return q.terms[ti]; }).join(", ");
         html += '<div class="detail-opt correct"><span class="dt-letter">' + (i + 1) + '</span>' +
-          '<div class="dt-pair"><div><strong>' + escapeHtml(p.term) + '</strong> — ' + escapeHtml(p.definition) + '</div>' +
-          (p.note ? '<div class="dt-note"><strong>Chú thích:</strong> ' + escapeHtml(p.note) + '</div>' : '') +
+          '<div class="dt-pair"><div><strong>' + escapeHtml(terms) + '</strong> — ' + escapeHtml(st.definition) + '</div>' +
+          (st.note ? '<div class="dt-note"><strong>Chú thích:</strong> ' + escapeHtml(st.note) + '</div>' : '') +
           '</div></div>';
       });
     }
@@ -1307,7 +1359,7 @@
   });
 
   /* ---- Form thêm/sửa ---- */
-  var editFormState = { options: [], statements: [], pairs: [], correct: null, correctMulti: [], pick: 2 };
+  var editFormState = { options: [], statements: [], terms: [], dragStatements: [], correct: null, correctMulti: [], pick: 2 };
 
   function populateSubjectSelect(sel, selectedId) {
     if (!sel) return;
@@ -1343,7 +1395,8 @@
     editFormState.correctMulti = q && q.type === "multi" ? q.answer.slice() : [0];
     editFormState.pick = q && q.pick ? q.pick : 2;
     editFormState.statements = q && q.type === "tf" ? q.statements.map(function (s) { return { text: s.text, answer: s.answer }; }) : [{ text: "", answer: true }, { text: "", answer: true }];
-    editFormState.pairs = q && q.type === "drag" ? q.pairs.map(function (p) { return { term: p.term, definition: p.definition, note: p.note || "" }; }) : [{ term: "", definition: "", note: "" }, { term: "", definition: "", note: "" }];
+    editFormState.terms = q && q.type === "drag" && q.terms ? q.terms.slice() : ["", ""];
+    editFormState.dragStatements = q && q.type === "drag" && q.statements ? q.statements.map(function (st) { return { definition: st.definition, note: st.note || "", matches: (st.matches || []).slice() }; }) : [{ definition: "", note: "", matches: [0] }, { definition: "", note: "", matches: [1] }];
 
     buildFormBody();
     document.getElementById("editModal").classList.remove("hidden");
@@ -1382,15 +1435,29 @@
       });
       html += '<button type="button" class="btn secondary" id="btnAddStmt">＋ Thêm phát biểu</button>';
     } else if (type === "drag") {
-      editFormState.pairs.forEach(function (p, i) {
-        html += '<div class="fpair">' +
-          '<div class="fbody-row"><input type="text" class="fterm" data-i="' + i + '" value="' + escapeHtml(p.term) + '" placeholder="Khái niệm ' + (i + 1) + '">' +
-          '<span class="rm-row" data-i="' + i + '">✕</span></div>' +
-          '<textarea class="fdef" data-i="' + i + '" rows="1" placeholder="Phát biểu tương ứng">' + escapeHtml(p.definition) + '</textarea>' +
-          '<textarea class="fnote" data-i="' + i + '" rows="1" placeholder="Chú thích (không bắt buộc)">' + escapeHtml(p.note || "") + '</textarea>' +
-          '</div>';
+      html += '<div class="fgroup"><div class="fgroup-label">Khái niệm (thẻ kéo thả)</div>';
+      editFormState.terms.forEach(function (t, i) {
+        html += '<div class="fbody-row"><input type="text" class="fterm" data-i="' + i + '" value="' + escapeHtml(t) + '" placeholder="Khái niệm ' + (i + 1) + '">' +
+          '<span class="rm-term" data-i="' + i + '">✕</span></div>';
       });
-      html += '<button type="button" class="btn secondary" id="btnAddPair">＋ Thêm cặp</button>';
+      html += '<button type="button" class="btn secondary" id="btnAddTerm">＋ Thêm khái niệm</button></div>';
+
+      html += '<div class="fgroup"><div class="fgroup-label">Phát biểu tương ứng (tích chọn khái niệm khớp)</div>';
+      editFormState.dragStatements.forEach(function (st, i) {
+        html += '<div class="fpair">' +
+          '<div class="fbody-row"><span class="fpair-num">' + (i + 1) + '.</span>' +
+          '<span class="rm-stmt" data-i="' + i + '">✕</span></div>' +
+          '<textarea class="fdef" data-i="' + i + '" rows="1" placeholder="Phát biểu tương ứng">' + escapeHtml(st.definition) + '</textarea>' +
+          '<textarea class="fnote" data-i="' + i + '" rows="1" placeholder="Chú thích (không bắt buộc)">' + escapeHtml(st.note || "") + '</textarea>' +
+          '<div class="fmatch"><span class="fmatch-label">Khái niệm khớp:</span>';
+        editFormState.terms.forEach(function (t, ti) {
+          var checked = st.matches.indexOf(ti) !== -1 ? " checked" : "";
+          html += '<label class="fmatch-item" data-t="' + ti + '"><input type="checkbox" class="fmatch" data-i="' + i + '" data-t="' + ti + '"' + checked + '> ' +
+            '<span class="fmatch-text">' + (t.trim() ? escapeHtml(t.trim()) : "Khái niệm " + (ti + 1)) + '</span></label>';
+        });
+        html += '</div></div>';
+      });
+      html += '<button type="button" class="btn secondary" id="btnAddStmt">＋ Thêm phát biểu</button></div>';
     }
 
     body.innerHTML = html;
@@ -1399,6 +1466,8 @@
 
   function bindFormBody(type) {
     var body = document.getElementById("fBody");
+
+    // Xóa dòng (trắc nghiệm / đúng sai)
     body.querySelectorAll(".rm-row").forEach(function (el) {
       el.addEventListener("click", function () {
         var i = parseInt(el.dataset.i, 10);
@@ -1408,7 +1477,25 @@
           if (editFormState.correct === i) editFormState.correct = 0;
           else if (editFormState.correct > i) editFormState.correct--;
         } else if (type === "tf") { editFormState.statements.splice(i, 1); }
-        else if (type === "drag") { editFormState.pairs.splice(i, 1); }
+        buildFormBody();
+      });
+    });
+
+    // Kéo thả: xóa khái niệm (và cập nhật lại chỉ số trong matches)
+    body.querySelectorAll(".rm-term").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var i = parseInt(el.dataset.i, 10);
+        editFormState.terms.splice(i, 1);
+        editFormState.dragStatements.forEach(function (st) {
+          st.matches = st.matches.filter(function (t) { return t !== i; }).map(function (t) { return t > i ? t - 1 : t; });
+        });
+        buildFormBody();
+      });
+    });
+    // Kéo thả: xóa phát biểu
+    body.querySelectorAll(".rm-stmt").forEach(function (el) {
+      el.addEventListener("click", function () {
+        editFormState.dragStatements.splice(parseInt(el.dataset.i, 10), 1);
         buildFormBody();
       });
     });
@@ -1416,9 +1503,13 @@
     var addOpt = body.querySelector("#btnAddOpt");
     if (addOpt) addOpt.addEventListener("click", function () { editFormState.options.push(""); buildFormBody(); });
     var addStmt = body.querySelector("#btnAddStmt");
-    if (addStmt) addStmt.addEventListener("click", function () { editFormState.statements.push({ text: "", answer: true }); buildFormBody(); });
-    var addPair = body.querySelector("#btnAddPair");
-    if (addPair) addPair.addEventListener("click", function () { editFormState.pairs.push({ term: "", definition: "", note: "" }); buildFormBody(); });
+    if (addStmt) addStmt.addEventListener("click", function () {
+      if (type === "tf") editFormState.statements.push({ text: "", answer: true });
+      else if (type === "drag") editFormState.dragStatements.push({ definition: "", note: "", matches: [] });
+      buildFormBody();
+    });
+    var addTerm = body.querySelector("#btnAddTerm");
+    if (addTerm) addTerm.addEventListener("click", function () { editFormState.terms.push(""); buildFormBody(); });
 
     body.querySelectorAll(".fopt").forEach(function (inp) {
       inp.addEventListener("input", function () { editFormState.options[parseInt(inp.dataset.i, 10)] = inp.value; });
@@ -1427,13 +1518,30 @@
       inp.addEventListener("input", function () { editFormState.statements[parseInt(inp.dataset.i, 10)].text = inp.value; });
     });
     body.querySelectorAll(".fterm").forEach(function (inp) {
-      inp.addEventListener("input", function () { editFormState.pairs[parseInt(inp.dataset.i, 10)].term = inp.value; });
+      inp.addEventListener("input", function () {
+        var i = parseInt(inp.dataset.i, 10);
+        editFormState.terms[i] = inp.value;
+        var labelText = inp.value.trim() || ("Khái niệm " + (i + 1));
+        body.querySelectorAll('.fmatch-item[data-t="' + i + '"] .fmatch-text').forEach(function (sp) {
+          sp.textContent = labelText;
+        });
+      });
     });
     body.querySelectorAll(".fdef").forEach(function (inp) {
-      inp.addEventListener("input", function () { editFormState.pairs[parseInt(inp.dataset.i, 10)].definition = inp.value; });
+      inp.addEventListener("input", function () { editFormState.dragStatements[parseInt(inp.dataset.i, 10)].definition = inp.value; });
     });
     body.querySelectorAll(".fnote").forEach(function (inp) {
-      inp.addEventListener("input", function () { editFormState.pairs[parseInt(inp.dataset.i, 10)].note = inp.value; });
+      inp.addEventListener("input", function () { editFormState.dragStatements[parseInt(inp.dataset.i, 10)].note = inp.value; });
+    });
+    body.querySelectorAll(".fmatch").forEach(function (c) {
+      c.addEventListener("change", function () {
+        var si = parseInt(c.dataset.i, 10);
+        var ti = parseInt(c.dataset.t, 10);
+        var arr = editFormState.dragStatements[si].matches;
+        var p = arr.indexOf(ti);
+        if (c.checked) { if (p === -1) arr.push(ti); }
+        else if (p !== -1) { arr.splice(p, 1); }
+      });
     });
     body.querySelectorAll(".cmark").forEach(function (c) {
       c.addEventListener("change", function () {
@@ -1481,8 +1589,14 @@
       q.statements = editFormState.statements.map(function (s) { return { text: s.text.trim(), answer: s.answer }; });
       if (q.statements.some(function (s) { return !s.text; })) { toast("Vui lòng điền đủ các phát biểu."); return; }
     } else if (type === "drag") {
-      q.pairs = editFormState.pairs.map(function (p) { return { term: p.term.trim(), definition: p.definition.trim(), note: (p.note || "").trim() }; });
-      if (q.pairs.some(function (p) { return !p.term || !p.definition; })) { toast("Vui lòng điền đủ khái niệm và phát biểu."); return; }
+      q.terms = editFormState.terms.map(function (t) { return t.trim(); });
+      q.statements = editFormState.dragStatements.map(function (st) {
+        return { definition: st.definition.trim(), note: (st.note || "").trim(), matches: st.matches.slice().sort(function (a, b) { return a - b; }) };
+      });
+      if (q.terms.length < 2) { toast("Cần ít nhất 2 khái niệm."); return; }
+      if (q.terms.some(function (t) { return !t; })) { toast("Vui lòng điền đủ các khái niệm."); return; }
+      if (!q.statements.length || q.statements.some(function (st) { return !st.definition; })) { toast("Vui lòng điền đủ nội dung phát biểu."); return; }
+      if (q.statements.some(function (st) { return !st.matches.length; })) { toast("Mỗi phát biểu cần ít nhất một khái niệm khớp."); return; }
     }
 
     var targetSubject = findSubject(targetSubjectId) || currentSubject();

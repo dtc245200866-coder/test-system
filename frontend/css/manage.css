@@ -77,6 +77,17 @@
 .fpair .fbody-row { margin-bottom: 6px; }
 .fpair .fbody-row input[type=text] { margin-top: 0; }
 .fpair textarea { margin-top: 8px; }
+.fpair .fpair-num { font-weight: 700; color: var(--primary); width: 20px; flex: none; }
+
+/* Nhóm khái niệm / phát biểu (form kéo thả) */
+.fgroup { border: 1px dashed var(--border); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.fgroup-label { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; }
+.fgroup .fbody-row input[type=text] { margin-top: 0; }
+.rm-term, .rm-stmt { cursor: pointer; color: var(--wrong); font-weight: 700; padding: 4px 8px; margin-left: auto; }
+.fmatch { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.fmatch-label { font-size: 12.5px; color: var(--muted); font-weight: 600; width: 100%; margin-bottom: 2px; }
+.fmatch-item { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+.fmatch-item input { margin: 0; }
 
 /* Chú thích của cặp ghép trong màn chi tiết */
 .detail-opt .dt-pair { flex: 1; min-width: 0; }

@@ -595,19 +595,24 @@ window.SEED_SUBJECTS = [
     id: "c3-22",
     topic: "Chương 3: CNXH & Thời kỳ quá độ",
     type: "drag",
-    question: "Kéo thả các đáp án khớp với các phát biểu (1–3) dưới đây:",
-    pairs: [
+    question: "Kéo thả các khái niệm khớp với các phát biểu dưới đây:",
+    terms: [
+      "Quá độ gián tiếp",
+      "Quá độ trực tiếp",
+      "Thời kỳ quá độ"
+    ],
+    statements: [
       {
-        term: "Quá độ gián tiếp",
-        definition: "Con đường từ chủ nghĩa tư bản lên chủ nghĩa cộng sản đối với những nước CHƯA trải qua chủ nghĩa tư bản phát triển."
+        definition: "Con đường từ chủ nghĩa tư bản lên chủ nghĩa cộng sản đối với những nước CHƯA trải qua chủ nghĩa tư bản phát triển.",
+        matches: [0]
       },
       {
-        term: "Quá độ trực tiếp",
-        definition: "Con đường từ chủ nghĩa tư bản lên chủ nghĩa cộng sản đối với những nước ĐÃ trải qua chủ nghĩa tư bản phát triển."
+        definition: "Con đường từ chủ nghĩa tư bản lên chủ nghĩa cộng sản đối với những nước ĐÃ trải qua chủ nghĩa tư bản phát triển.",
+        matches: [1]
       },
       {
-        term: "Thời kỳ quá độ",
-        definition: "Thực chất của … lên chủ nghĩa xã hội là thời kỳ cải biến cách mạng từ xã hội tiền tư bản chủ nghĩa và tư bản chủ nghĩa sang xã hội xã hội chủ nghĩa."
+        definition: "Thực chất của … lên chủ nghĩa xã hội là thời kỳ cải biến cách mạng từ xã hội tiền tư bản chủ nghĩa và tư bản chủ nghĩa sang xã hội xã hội chủ nghĩa.",
+        matches: [2]
       }
     ],
     explanation: "Quá độ gián tiếp áp dụng cho nước chưa qua CNTB phát triển; quá độ trực tiếp cho nước đã qua CNTB phát triển; còn “thời kỳ quá độ” là thời kỳ cải biến cách mạng sang xã hội XHCN."
