@@ -160,6 +160,7 @@
           <div class="manage-actions">
             <button id="btnAdd" class="btn primary">＋ Thêm câu hỏi</button>
             <button id="btnImportDoc" class="btn secondary" title="File cần đánh dấu sẵn đáp án (in đậm hoặc 'Đáp án: X')">📄 Import Word/PDF/Ảnh</button>
+            <button id="btnPasteDoc" class="btn secondary" title="Dán trực tiếp văn bản câu hỏi đã copy từ nơi khác">📋 Dán văn bản</button>
             <button id="btnReset" class="btn danger">Đặt lại gốc</button>
           </div>
         </div>
@@ -254,9 +255,13 @@
   </div>
   <div id="importModal" class="modal hidden">
     <div class="modal-box">
-      <h3>Import câu hỏi từ Word/PDF/Ảnh</h3>
-      <p class="imp-warn">⚠️ Đáp án đúng chỉ được tự động nhận diện khi file đã <strong>đánh dấu sẵn</strong> (chữ in đậm hoặc ghi “Đáp án: X”). File chưa đánh dấu thì bạn phải tự tích chọn đáp án đúng ở danh sách bên dưới.</p>
+      <h3>Import câu hỏi từ file hoặc văn bản</h3>
+      <p class="imp-warn">⚠️ Đáp án đúng chỉ được tự động nhận diện khi nội dung đã <strong>đánh dấu sẵn</strong> (chữ in đậm hoặc ghi “Đáp án: X”). Chưa đánh dấu thì bạn phải tự tích chọn đáp án đúng ở danh sách bên dưới.</p>
       <p id="importSummary" class="hint" style="margin:0 0 12px;"></p>
+      <div id="importPasteWrap" class="import-paste-area hidden">
+        <textarea id="importPasteText" rows="8" placeholder="Dán nội dung câu hỏi vào đây (ví dụ:&#10;Câu 1. Nội dung câu hỏi&#10;A. Đáp án 1&#10;B. Đáp án 2&#10;...&#10;Đáp án: A)"></textarea>
+        <button type="button" id="btnImportParsePaste" class="btn primary">Tách câu hỏi</button>
+      </div>
       <label>Chủ đề (chương) cho các câu nhập
         <input type="text" id="importTopic" placeholder="VD: Chương 1: ...">
       </label>

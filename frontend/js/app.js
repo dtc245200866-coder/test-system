@@ -1519,6 +1519,43 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  /* ---------------- Chuẩn hóa văn bản dán từ ngoài (Word/web) ---------------- */
+  function normalizePastedText(t) {
+    return String(t == null ? "" : t)
+      .replace(/[   ]/g, " ")        // khoảng trắng không ngắt -> khoảng trắng thường
+      .replace(/[​‌‍﻿]/g, "")    // ký tự ẩn zero-width / BOM
+      .replace(/[“”]/g, '"')               // ngoặc kép cong
+      .replace(/[‘’]/g, "'");              // nháy đơn cong
+  }
+  function insertTextAtCursor(el, text) {
+    var start = (el.selectionStart != null) ? el.selectionStart : el.value.length;
+    var end = (el.selectionEnd != null) ? el.selectionEnd : el.value.length;
+    try {
+      el.setRangeText(text, start, end, "end");
+    } catch (e) {
+      el.value = el.value.slice(0, start) + text + el.value.slice(end);
+      var pos = start + text.length;
+      try { el.setSelectionRange(pos, pos); } catch (e2) { /* bỏ qua */ }
+    }
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  document.addEventListener("paste", function (e) {
+    var el = e.target;
+    if (!el) return;
+    var isField = el.tagName === "TEXTAREA" ||
+      (el.tagName === "INPUT" && (el.type === "text" || el.type === "search"));
+    if (!isField) return;
+    if (!el.closest("#editModal, #importModal")) return;
+    var cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    var raw = cd.getData("text/plain");
+    if (!raw) return;
+    var norm = normalizePastedText(raw);
+    if (norm === raw) return; // không cần sửa -> để paste mặc định
+    e.preventDefault();
+    insertTextAtCursor(el, norm);
+  });
+
   /* ---------------- API cho import.js ---------------- */
   window.App = {
     currentSubject: currentSubject,

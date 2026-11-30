@@ -27,6 +27,10 @@
     if (cancel) cancel.addEventListener("click", closeImportModal);
     var confirm = document.getElementById("btnImportConfirm");
     if (confirm) confirm.addEventListener("click", confirmImport);
+    var btnPaste = document.getElementById("btnPasteDoc");
+    if (btnPaste) btnPaste.addEventListener("click", openPasteModal);
+    var btnParsePaste = document.getElementById("btnImportParsePaste");
+    if (btnParsePaste) btnParsePaste.addEventListener("click", parsePasted);
   }
 
   /* ---------------- Đọc file ---------------- */
@@ -311,7 +315,32 @@
 
   /* ---------------- Màn hình duyệt ---------------- */
   function openImportModal() {
+    var wrap = document.getElementById("importPasteWrap");
+    if (wrap) wrap.classList.add("hidden");
     document.getElementById("importModal").classList.remove("hidden");
+  }
+  function openPasteModal() {
+    var text = document.getElementById("importPasteText");
+    if (text) text.value = "";
+    var topic = document.getElementById("importTopic");
+    if (topic) topic.value = "";
+    var summary = document.getElementById("importSummary");
+    if (summary) summary.textContent = "";
+    var review = document.getElementById("importReviewList");
+    if (review) review.innerHTML = "";
+    var confirm = document.getElementById("btnImportConfirm");
+    if (confirm) confirm.textContent = "Nhập câu hỏi";
+    var wrap = document.getElementById("importPasteWrap");
+    if (wrap) wrap.classList.remove("hidden");
+    document.getElementById("importModal").classList.remove("hidden");
+    if (text) text.focus();
+  }
+  function parsePasted() {
+    var text = document.getElementById("importPasteText");
+    if (!text) return;
+    var val = text.value;
+    if (!val || !val.trim()) { App.toast("Hãy dán nội dung câu hỏi vào ô trên."); return; }
+    finishParse(val, null);
   }
   function closeImportModal() {
     document.getElementById("importModal").classList.add("hidden");
