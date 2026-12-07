@@ -310,6 +310,7 @@ async function handleApi(req, res, urlPath) {
 
   // Đăng ký / đăng nhập (không cần token)
   if (method === "POST" && (urlPath === "/api/signup" || urlPath === "/api/login")) {
+    if (!rateLimitAuth(req, res)) return;
     const body = await readJson(req);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
