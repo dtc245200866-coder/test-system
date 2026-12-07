@@ -31,6 +31,7 @@
   var TOKEN_KEY = "quiz_auth_token_v1";
   var authToken = null; // token phiên hiện tại (chỉ ở bộ nhớ nếu không "ghi nhớ")
   var userId = null; // id người dùng đang đăng nhập
+  var pendingSubjectSave = Promise.resolve();
 
   function getToken() {
     if (authToken) return authToken;
@@ -65,12 +66,12 @@
   function api(path, opts) {
     opts = opts || {};
     var headers = { "Accept": "application/json" };
-    var token = getToken();
+    var token = opts.token === undefined ? getToken() : opts.token;
     if (token) headers["Authorization"] = "Bearer " + token;
     var body = opts.body;
-    if (body && typeof body !== "string") {
+    if (body) {
       headers["Content-Type"] = "application/json";
-      body = JSON.stringify(body);
+      if (typeof body !== "string") body = JSON.stringify(body);
     }
     return fetch(API_BASE + path, { method: opts.method || "GET", headers: headers, body: body || undefined })
       .then(function (res) {
@@ -178,8 +179,15 @@
   function saveSubjects() {
     try { localStorage.setItem(cacheKey(), JSON.stringify(subjects)); } catch (e) { /* bộ nhớ trình duyệt không khả dụng */ }
     if (userId) {
-      api("/api/data", { method: "PUT", body: { data: subjects } })
-        .then(function () {}, function () { /* bỏ qua lỗi mạng */ });
+      var token = getToken();
+      var body = JSON.stringify({ data: subjects });
+      pendingSubjectSave = pendingSubjectSave.then(function () {
+        return api("/api/data", {
+          method: "PUT",
+          body: body,
+          token: token
+        });
+      }).catch(function () { /* bỏ qua lỗi mạng */ });
     }
   }
   function resetSubjects() {
@@ -1231,16 +1239,47 @@
   var managePage = 0;          // trang hiện tại của danh sách câu hỏi
   var lastManageSubjectId = null;
   var PAGE_SIZE = 20;
+  var selectedQuestions = new Set();
+  var editingSelection = false;
+  var editSelectedButton = document.getElementById("btnEditSelected");
+  var clearSelectionButton = document.getElementById("btnClearSelection");
+  var saveQuestionButton = document.getElementById("btnSaveQuestion");
+
+  function updateManageSelection() {
+    var count = selectedQuestions.size;
+    document.getElementById("manageSelectedCount").textContent = "Đã chọn " + count + " câu hỏi";
+    editSelectedButton.disabled = count === 0;
+    clearSelectionButton.disabled = count === 0;
+  }
+
+  function openNextSelectedQuestion() {
+    var idx = getBank().findIndex(function (q) { return selectedQuestions.has(q); });
+    if (idx === -1) return;
+    openEdit(idx, true);
+  }
+
+  editSelectedButton.addEventListener("click", openNextSelectedQuestion);
+  clearSelectionButton.addEventListener("click", function () {
+    selectedQuestions.clear();
+    renderManage();
+  });
 
   function renderManage() {
     renderManageSubjects();
     if (currentSubjectId !== lastManageSubjectId) {
       managePage = 0;
+      selectedQuestions.clear();
       lastManageSubjectId = currentSubjectId;
     }
     var list = document.getElementById("manageList");
     list.innerHTML = "";
     var bank = getBank();
+    var bankQuestions = new Set(bank);
+    selectedQuestions.forEach(function (q) {
+      if (!bankQuestions.has(q)) selectedQuestions.delete(q);
+    });
+    document.getElementById("manageSelection").classList.toggle("hidden", !bank.length);
+    updateManageSelection();
     if (!bank.length) {
       list.innerHTML = '<p class="hint">Môn học này chưa có câu hỏi. Bấm “＋ Thêm câu hỏi” hoặc “📄 Import Word/PDF/Ảnh”.</p>';
       renderPager(1);
@@ -1258,11 +1297,18 @@
       var div = document.createElement("div");
       div.className = "mg-item";
       var meta = typeLabel(q.type) + " · " + (q.topic || "Chung");
-      div.innerHTML = '<div class="mg-top"><div class="mg-main">' +
-        '<div class="mg-q"></div><div class="mg-meta"></div></div>' +
+      div.innerHTML = '<div class="mg-top"><label class="mg-main mg-select">' +
+        '<input type="checkbox"><span class="mg-main"><span class="mg-q"></span><span class="mg-meta"></span></span></label>' +
         '<div class="mg-btns"><button class="detail">Chi tiết</button><button class="edit">Sửa</button><button class="del">Xóa</button></div></div>';
-      div.querySelector(".mg-q").textContent = "Câu " + (idx + 1);
+      div.querySelector(".mg-q").textContent = "Câu " + (idx + 1) + ": " + q.question;
       div.querySelector(".mg-meta").textContent = meta;
+      var checkbox = div.querySelector("input");
+      checkbox.checked = selectedQuestions.has(q);
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) selectedQuestions.add(q);
+        else selectedQuestions.delete(q);
+        updateManageSelection();
+      });
       div.querySelector(".detail").addEventListener("click", function () { openDetail(idx); });
       div.querySelector(".edit").addEventListener("click", function () { openEdit(idx); });
       div.querySelector(".del").addEventListener("click", function () {
@@ -1379,11 +1425,15 @@
     return s && s.questions[editingId] ? s.questions[editingId] : null;
   }
 
-  function openEdit(idx) {
+  function openEdit(idx, fromSelection) {
+    editingSelection = !!fromSelection;
     editingId = idx;
     editingSubjectId = currentSubjectId;
     var q = editingQuestion();
-    document.getElementById("editTitle").textContent = idx == null ? "Thêm câu hỏi" : "Sửa câu hỏi";
+    var title = idx == null ? "Thêm câu hỏi" : "Sửa câu hỏi";
+    if (editingSelection) title += " " + (idx + 1) + " · Còn " + selectedQuestions.size + " câu đã chọn";
+    document.getElementById("editTitle").textContent = title;
+    saveQuestionButton.textContent = editingSelection && selectedQuestions.size > 1 ? "Lưu và sửa tiếp" : "Lưu";
     document.getElementById("fTopic").value = q ? (q.topic || "") : "";
     document.getElementById("fQuestion").value = q ? q.question : "";
     document.getElementById("fExplain").value = q ? (q.explanation || "") : "";
@@ -1400,6 +1450,7 @@
 
     buildFormBody();
     document.getElementById("editModal").classList.remove("hidden");
+    if (editingSelection) document.getElementById("fQuestion").focus();
   }
 
   document.getElementById("fType").addEventListener("change", buildFormBody);
@@ -1602,6 +1653,7 @@
     var targetSubject = findSubject(targetSubjectId) || currentSubject();
     if (!targetSubject) { toast("Chưa có môn học. Hãy thêm môn học trước."); return; }
     var tbank = targetSubject.questions || (targetSubject.questions = []);
+    var previousQuestion = editingQuestion();
 
     if (editingId == null) {
       q.id = uid();
@@ -1619,11 +1671,16 @@
       }
     }
 
-    currentSubjectId = targetSubject.id;
+    if (selectedQuestions.delete(previousQuestion) && !editingSelection && targetSubject.id === editingSubjectId) {
+      selectedQuestions.add(q);
+    }
+    currentSubjectId = editingSelection ? editingSubjectId : targetSubject.id;
     saveSubjects();
     document.getElementById("editModal").classList.add("hidden");
     renderManage();
     renderHome();
+    if (editingSelection && selectedQuestions.size) openNextSelectedQuestion();
+    else if (editingSelection) toast("Đã lưu các câu hỏi đã chọn.");
   });
 
   /* ---------------- Utility ---------------- */

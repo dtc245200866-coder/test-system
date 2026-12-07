@@ -11,6 +11,7 @@
 }
 .manage-subject-bar .hint { margin-left: auto; }
 .manage-subject-bar .danger-text { color: var(--wrong); }
+.manage-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .manage-list { display: grid; gap: 10px; margin-top: 16px; }
 .manage-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
 .manage-pager .pager-info { color: var(--muted); font-size: 13px; }
@@ -18,8 +19,11 @@
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 12px 14px; box-shadow: var(--shadow);
 }
-.mg-item .mg-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.mg-item .mg-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
 .mg-main { flex: 1; min-width: 0; }
+.mg-select { display: flex; align-items: flex-start; flex-basis: 160px; gap: 8px; cursor: pointer; }
+.mg-select input { flex: none; margin: 4px 0 0; accent-color: var(--primary); }
+.mg-select .mg-q, .mg-select .mg-meta { display: block; }
 .mg-item .mg-q { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mg-item .mg-meta { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 .mg-item .mg-btns { display: flex; gap: 6px; flex: none; }
