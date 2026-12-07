@@ -7,8 +7,11 @@
 .quiz-home h2 { margin-top: 0; }
 /* Chọn môn học */
 .subject-list { display: grid; gap: 10px; margin-bottom: 20px; }
+.subject-group { min-width: 0; }
 .subject-item {
   display: flex; align-items: center; gap: 12px;
+  width: 100%;
+  color: var(--text); font: inherit; text-align: start;
   background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
   padding: 12px 14px; cursor: pointer; box-shadow: var(--shadow); transition: .15s;
 }
@@ -22,14 +25,20 @@
 .subject-item .s-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .subject-item .s-name { font-weight: 600; line-height: 1.3; }
 .subject-item .s-count { color: var(--muted); font-size: 12.5px; }
-.topic-section { margin-top: 6px; }
-.topic-list { display: grid; gap: 10px; }
+.topic-list {
+  display: grid; gap: 8px; margin: 8px 0 0 18px; padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
 .topic-item {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); transition: .15s;
+  color: var(--text); font: inherit; text-align: start;
 }
 .topic-item:hover { border-color: var(--primary); }
+.topic-item:disabled { opacity: .55; cursor: default; border-color: var(--border); }
+.topic-item[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.topic-item .t-name { overflow-wrap: anywhere; }
 .topic-item .t-name { font-weight: 600; }
 .topic-item .t-count { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .quiz-home-actions { margin-top: 14px; }

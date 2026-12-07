@@ -103,11 +103,6 @@
         <div id="quiz-home" class="quiz-home">
           <h2>Chọn môn học</h2>
           <div id="subjectList" class="subject-list"></div>
-          <div class="topic-section">
-            <h2>Chọn phần ôn tập</h2>
-            <p id="topicEmpty" class="hint hidden">Môn học này chưa có câu hỏi. Vào “Quản lý câu hỏi” để thêm.</p>
-            <div id="topicList" class="topic-list"></div>
-          </div>
           <div class="quiz-home-actions">
             <label class="check-row">
               <input type="checkbox" id="shuffleToggle"> Trộn thứ tự câu hỏi
@@ -156,7 +151,12 @@
       <!-- ============ VIEW: QUẢN LÝ CÂU HỎI ============ -->
       <section id="view-manage" class="view">
         <div class="manage-head">
-          <h2>Ngân hàng câu hỏi</h2>
+          <h2 id="manageSubjectsTitle">Chọn môn học</h2>
+          <button id="btnAddSubject" class="btn ghost sm">＋ Môn mới</button>
+        </div>
+        <div id="manageSubjectList" class="subject-list" role="group" aria-labelledby="manageSubjectsTitle"></div>
+        <div class="manage-head">
+          <h2 id="manageBankTitle">Ngân hàng câu hỏi</h2>
           <div class="manage-actions">
             <button id="btnAdd" class="btn primary">＋ Thêm câu hỏi</button>
             <button id="btnImportDoc" class="btn secondary" title="File cần đánh dấu sẵn đáp án (in đậm hoặc 'Đáp án: X')">📄 Import Word/PDF/Ảnh</button>
@@ -165,18 +165,17 @@
           </div>
         </div>
         <div class="manage-subject-bar">
-          <label for="manageSubject">Môn học</label>
-          <select id="manageSubject"></select>
+          <button type="button" id="btnAddTopic" class="btn secondary sm">＋ Thêm chủ đề</button>
           <button id="btnRenameSubject" class="btn ghost sm">Đổi tên</button>
           <button id="btnDelSubject" class="btn ghost sm danger-text">Xóa môn</button>
-          <button id="btnAddSubject" class="btn ghost sm">＋ Môn mới</button>
-          <span id="manageCount" class="hint"></span>
         </div>
         <input type="file" id="importDocFile" accept=".docx,.pdf,.txt,.jpg,.jpeg,.png" class="hidden">
         <p class="hint">Dữ liệu được lưu trong trình duyệt (localStorage) của thiết bị này.</p>
         <div id="manageSelection" class="manage-selection hidden">
           <span id="manageSelectedCount" class="hint" aria-live="polite"></span>
+          <button type="button" id="btnSelectAllQuestions" class="btn secondary sm">Chọn tất cả</button>
           <button type="button" id="btnEditSelected" class="btn primary sm" disabled>Sửa câu đã chọn</button>
+          <button type="button" id="btnDeleteSelected" class="btn danger sm" disabled>Xóa câu đã chọn</button>
           <button type="button" id="btnClearSelection" class="btn ghost sm" disabled>Bỏ chọn</button>
         </div>
         <div id="manageList" class="manage-list"></div>
@@ -251,6 +250,21 @@
       </div>
     </div>
   </div>
+  <div id="topicModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="topicModalTitle">
+    <div class="modal-box">
+      <h3 id="topicModalTitle">Thêm chủ đề</h3>
+      <form id="topicForm">
+        <label>Tên chủ đề
+          <input type="text" id="topicName" required>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelTopic" class="btn secondary">Hủy</button>
+          <button type="submit" class="btn primary">Thêm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="ocrLoading" class="modal hidden">
     <div class="modal-box modal-small" style="text-align:center;">
       <h3>Đang nhận diện chữ (OCR)…</h3>

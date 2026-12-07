@@ -28,6 +28,7 @@
   /* ---------------- Cấu hình API + xác thực ---------------- */
   var APP_CONFIG = window.APP_CONFIG || {};
   var API_BASE = APP_CONFIG.API_BASE || "";
+  var localTestMode = APP_CONFIG.LOCAL_TEST_MODE === true;
   var TOKEN_KEY = "quiz_auth_token_v1";
   var authToken = null; // token phiên hiện tại (chỉ ở bộ nhớ nếu không "ghi nhớ")
   var userId = null; // id người dùng đang đăng nhập
@@ -321,13 +322,13 @@
     var section = parts[0] || "on-tap";
 
     // Chưa đăng nhập -> ép về trang đăng nhập
-    if (!userId && !offlineMode && section !== "dang-nhap") {
+    if (!userId && !offlineMode && !localTestMode && section !== "dang-nhap") {
       history.replaceState(null, "", "#/dang-nhap");
       showAuthScreen();
       return;
     }
     if (section === "dang-nhap") {
-      if (userId) { history.replaceState(null, "", "#/on-tap"); section = "on-tap"; }
+      if (userId || localTestMode) { history.replaceState(null, "", "#/on-tap"); section = "on-tap"; }
       else { showAuthScreen(); return; }
     }
 
@@ -351,7 +352,11 @@
     var topicSlug = parts[2] ? safeDecode(parts[2]) : null;
     var runTopic = null;
     var shouldRun = false;
-    if (topicSlug) {
+    if (topicSlug === "chu-de" && parts[3]) {
+      var exactTopic = safeDecode(parts[3]);
+      shouldRun = getBank().some(function (q) { return questionTopic(q) === exactTopic; });
+      runTopic = exactTopic;
+    } else if (topicSlug) {
       if (topicSlug === "all") {
         shouldRun = true;
       } else {
@@ -375,47 +380,71 @@
 
   /* ---------------- Trang chọn môn học / chủ đề ---------------- */
   function renderHome() {
-    renderSubjectList();
-    renderTopicList();
+    renderSubjectList("subjectList", function (id) {
+      navigate("on-tap/" + encodeURIComponent(id));
+    }, function (topic) {
+      var path = "on-tap/" + encodeURIComponent(currentSubjectId);
+      navigate(path + (topic === null ? "/all" : "/chu-de/" + encodeURIComponent(topic)));
+    });
     renderSidebarSubjects();
   }
 
-  function renderSubjectList() {
-    var list = document.getElementById("subjectList");
+  function renderSubjectList(listId, selectSubject, selectTopic, activeTopic) {
+    var list = document.getElementById(listId);
     if (!list) return;
     list.innerHTML = "";
     subjects.forEach(function (s) {
-      var div = document.createElement("div");
-      div.className = "subject-item" + (s.id === currentSubjectId ? " selected" : "");
-      div.innerHTML = '<span class="subject-icon"></span>' +
+      var group = document.createElement("div");
+      group.className = "subject-group";
+      var button = document.createElement("button");
+      var selected = s.id === currentSubjectId;
+      button.type = "button";
+      button.className = "subject-item" + (selected ? " selected" : "");
+      button.setAttribute("aria-expanded", String(selected));
+      button.setAttribute("aria-controls", listId + "-topics-" + list.children.length);
+      button.innerHTML = '<span class="subject-icon" aria-hidden="true"></span>' +
         '<span class="s-body"><span class="s-name"></span><span class="s-count"></span></span>';
-      div.querySelector(".subject-icon").textContent = "📖";
-      div.querySelector(".s-name").textContent = s.name;
-      div.querySelector(".s-count").textContent = (s.questions ? s.questions.length : 0) + " câu";
-      div.addEventListener("click", function () {
-        navigate("on-tap/" + s.id);
-      });
-      list.appendChild(div);
+      button.querySelector(".subject-icon").textContent = "📖";
+      button.querySelector(".s-name").textContent = s.name;
+      button.querySelector(".s-count").textContent = (s.questions ? s.questions.length : 0) + " câu";
+      button.addEventListener("click", function () { selectSubject(s.id); });
+      group.appendChild(button);
+      var topics = document.createElement("div");
+      topics.id = button.getAttribute("aria-controls");
+      topics.className = "topic-list" + (selected ? "" : " hidden");
+      if (selected) renderTopicList(topics, s, selectTopic, activeTopic);
+      group.appendChild(topics);
+      list.appendChild(group);
     });
   }
 
-  function renderTopicList() {
-    var list = document.getElementById("topicList");
-    var empty = document.getElementById("topicEmpty");
-    if (!list) return;
-    list.innerHTML = "";
-    var bank = getBank();
-    var topics = {};
-    bank.forEach(function (q) {
-      var t = q.topic || "Chung";
-      topics[t] = (topics[t] || 0) + 1;
+  function questionTopic(q) {
+    return q.topic || "Chung";
+  }
+
+  function getTopicCounts(subject) {
+    var topics = new Map();
+    (subject.questions || []).forEach(function (q) {
+      var topic = questionTopic(q);
+      topics.set(topic, (topics.get(topic) || 0) + 1);
     });
-    var allRow = topicRow("🎯 Tất cả câu hỏi", bank.length, null);
-    list.appendChild(allRow);
-    Object.keys(topics).forEach(function (t) {
-      list.appendChild(topicRow(t, topics[t], t));
+    (subject.topics || []).forEach(function (topic) {
+      if (!topics.has(topic)) topics.set(topic, 0);
     });
-    if (empty) empty.classList.toggle("hidden", bank.length > 0);
+    return topics;
+  }
+
+  function renderTopicList(list, subject, selectTopic, activeTopic) {
+    var bank = subject.questions || [];
+    var topics = getTopicCounts(subject);
+    if (!topics.size) {
+      list.innerHTML = '<p class="hint">Môn học này chưa có câu hỏi.</p>';
+      return;
+    }
+    list.appendChild(topicRow("Tất cả câu hỏi", bank.length, null, selectTopic, activeTopic));
+    topics.forEach(function (count, topic) {
+      list.appendChild(topicRow(topic, count, topic, selectTopic, activeTopic));
+    });
   }
 
   function renderSidebarSubjects() {
@@ -435,22 +464,22 @@
     });
   }
 
-  function topicRow(name, count, topic) {
-    var div = document.createElement("div");
+  function topicRow(name, count, topic, selectTopic, activeTopic) {
+    var div = document.createElement("button");
+    div.type = "button";
     div.className = "topic-item";
+    div.disabled = activeTopic === undefined && count === 0;
+    if (activeTopic !== undefined) div.setAttribute("aria-pressed", String(activeTopic === topic));
     div.innerHTML = '<span class="t-name"></span><span class="t-count"></span>';
     div.querySelector(".t-name").textContent = name;
     div.querySelector(".t-count").textContent = count + " câu";
-    div.addEventListener("click", function () {
-      var slug = topic ? slugify(topic) : "all";
-      navigate("on-tap/" + (currentSubjectId || "") + "/" + slug);
-    });
+    div.addEventListener("click", function () { selectTopic(topic); });
     return div;
   }
 
   function startQuiz(topic) {
     var qs = getBank();
-    if (topic) qs = qs.filter(function (q) { return q.topic === topic; });
+    if (topic) qs = qs.filter(function (q) { return questionTopic(q) === topic; });
     if (!qs.length) { toast("Môn học này chưa có câu hỏi nào để ôn."); return; }
     if (document.getElementById("shuffleToggle").checked) qs = shuffle(qs);
     quiz.questions = qs;
@@ -1168,28 +1197,57 @@
 
   /* ---------------- Quản lý môn học ---------------- */
   function renderManageSubjects() {
-    var sel = document.getElementById("manageSubject");
-    if (!sel) return;
-    sel.innerHTML = "";
-    subjects.forEach(function (s) {
-      var opt = document.createElement("option");
-      opt.value = s.id;
-      opt.textContent = s.name;
-      if (s.id === currentSubjectId) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    var count = document.getElementById("manageCount");
-    if (count) count.textContent = getBank().length + " câu hỏi";
-  }
-
-  var manageSubject = document.getElementById("manageSubject");
-  if (manageSubject) {
-    manageSubject.addEventListener("change", function () {
-      currentSubjectId = manageSubject.value;
+    var subject = currentSubject();
+    var parts = routeParts();
+    if (subject && parts[0] === "quan-ly" && safeDecode(parts[1] || "") !== subject.id) {
+      history.replaceState(null, "", "#/quan-ly/" + encodeURIComponent(subject.id));
+    }
+    document.getElementById("manageBankTitle").textContent =
+      subject ? subject.name + (manageTopic === null ? " · Tất cả câu hỏi" : " · " + manageTopic) : "Ngân hàng câu hỏi";
+    renderSubjectList("manageSubjectList", function (id) {
+      if (id === currentSubjectId) return;
+      currentSubjectId = id;
       renderManage();
       renderHome();
-    });
+      document.querySelector("#manageSubjectList .selected").focus();
+    }, selectManageTopic, manageTopic);
   }
+
+  var addTopicButton = document.getElementById("btnAddTopic");
+  var topicModal = document.getElementById("topicModal");
+  var topicName = document.getElementById("topicName");
+
+  addTopicButton.addEventListener("click", function () {
+    var subject = currentSubject();
+    if (!subject) return;
+    document.getElementById("topicModalTitle").textContent = "Thêm chủ đề · " + subject.name;
+    topicName.value = "";
+    topicModal.classList.remove("hidden");
+    topicName.focus();
+  });
+
+  document.getElementById("btnCancelTopic").addEventListener("click", function () {
+    topicModal.classList.add("hidden");
+    addTopicButton.focus();
+  });
+
+  document.getElementById("topicForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var subject = currentSubject();
+    if (!subject) return;
+    var name = topicName.value.trim().normalize("NFC");
+    if (!name) { toast("Vui lòng nhập tên chủ đề."); return; }
+    var duplicate = Array.from(getTopicCounts(subject).keys()).some(function (topic) {
+      return topic.trim().normalize("NFC").toLowerCase() === name.toLowerCase();
+    });
+    if (duplicate) { toast("Chủ đề này đã có trong môn học."); return; }
+    if (!subject.topics) subject.topics = [];
+    subject.topics.push(name);
+    saveSubjects();
+    topicModal.classList.add("hidden");
+    selectManageTopic(name);
+    renderHome();
+  });
 
   document.getElementById("btnAddSubject").addEventListener("click", function () { openSubjectModal(null); });
   document.getElementById("btnRenameSubject").addEventListener("click", function () {
@@ -1237,18 +1295,23 @@
 
   /* ---------------- Quản lý câu hỏi ---------------- */
   var managePage = 0;          // trang hiện tại của danh sách câu hỏi
+  var manageTopic = null;
   var lastManageSubjectId = null;
   var PAGE_SIZE = 20;
   var selectedQuestions = new Set();
   var editingSelection = false;
+  var selectAllQuestionsButton = document.getElementById("btnSelectAllQuestions");
   var editSelectedButton = document.getElementById("btnEditSelected");
+  var deleteSelectedButton = document.getElementById("btnDeleteSelected");
   var clearSelectionButton = document.getElementById("btnClearSelection");
   var saveQuestionButton = document.getElementById("btnSaveQuestion");
 
-  function updateManageSelection() {
+  function updateManageSelection(total) {
     var count = selectedQuestions.size;
     document.getElementById("manageSelectedCount").textContent = "Đã chọn " + count + " câu hỏi";
+    selectAllQuestionsButton.disabled = count === total;
     editSelectedButton.disabled = count === 0;
+    deleteSelectedButton.disabled = count === 0;
     clearSelectionButton.disabled = count === 0;
   }
 
@@ -1259,39 +1322,95 @@
   }
 
   editSelectedButton.addEventListener("click", openNextSelectedQuestion);
+  selectAllQuestionsButton.addEventListener("click", function () {
+    selectedQuestions = new Set(getBank().filter(matchesManageTopic));
+    renderManage();
+  });
+  deleteSelectedButton.addEventListener("click", function () {
+    var subject = currentSubject();
+    if (!subject || !selectedQuestions.size) return;
+    var questionsToDelete = new Set(selectedQuestions);
+    var scope = manageTopic === null ? 'môn "' + subject.name + '"' :
+      'chủ đề "' + manageTopic + '" của môn "' + subject.name + '"';
+    askConfirm("Xóa " + questionsToDelete.size + " câu hỏi đã chọn trong " + scope + "?", "Xóa", function () {
+      if (findSubject(subject.id) !== subject) return;
+      var bank = subject.questions;
+      var remaining = bank.filter(function (q) { return !questionsToDelete.has(q); });
+      var deletedCount = bank.length - remaining.length;
+      if (!deletedCount) return;
+
+      var topics = getTopicCounts(subject);
+      subject.questions = remaining;
+      var remainingTopics = getTopicCounts(subject);
+      topics.forEach(function (count, topic) {
+        if (remainingTopics.has(topic)) return;
+        if (!subject.topics) subject.topics = [];
+        subject.topics.push(topic);
+      });
+      questionsToDelete.forEach(function (q) { selectedQuestions.delete(q); });
+      saveSubjects();
+      renderManage();
+      renderHome();
+      toast("Đã xóa " + deletedCount + " câu hỏi.");
+    });
+  });
   clearSelectionButton.addEventListener("click", function () {
     selectedQuestions.clear();
     renderManage();
   });
 
+  function matchesManageTopic(q) {
+    return manageTopic === null || questionTopic(q) === manageTopic;
+  }
+
+  function selectManageTopic(topic) {
+    if (topic === manageTopic) return;
+    manageTopic = topic;
+    managePage = 0;
+    selectedQuestions.clear();
+    renderManage();
+    document.querySelector('#manageSubjectList .topic-item[aria-pressed="true"]').focus();
+  }
+
   function renderManage() {
-    renderManageSubjects();
     if (currentSubjectId !== lastManageSubjectId) {
       managePage = 0;
+      manageTopic = null;
       selectedQuestions.clear();
       lastManageSubjectId = currentSubjectId;
     }
     var list = document.getElementById("manageList");
     list.innerHTML = "";
     var bank = getBank();
-    var bankQuestions = new Set(bank);
+    var subject = currentSubject();
+    if (manageTopic !== null && (!subject || !getTopicCounts(subject).has(manageTopic))) {
+      manageTopic = null;
+      managePage = 0;
+    }
+    renderManageSubjects();
+    var items = [];
+    bank.forEach(function (q, idx) {
+      if (matchesManageTopic(q)) items.push({ q: q, idx: idx });
+    });
+    var bankQuestions = new Set(items.map(function (item) { return item.q; }));
     selectedQuestions.forEach(function (q) {
       if (!bankQuestions.has(q)) selectedQuestions.delete(q);
     });
-    document.getElementById("manageSelection").classList.toggle("hidden", !bank.length);
-    updateManageSelection();
-    if (!bank.length) {
-      list.innerHTML = '<p class="hint">Môn học này chưa có câu hỏi. Bấm “＋ Thêm câu hỏi” hoặc “📄 Import Word/PDF/Ảnh”.</p>';
+    document.getElementById("manageSelection").classList.toggle("hidden", !items.length);
+    updateManageSelection(items.length);
+    if (!items.length) {
+      list.textContent = "";
+      var hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = (manageTopic === null ? "Môn học" : "Chủ đề") + " này chưa có câu hỏi. Bấm “＋ Thêm câu hỏi”.";
+      list.appendChild(hint);
       renderPager(1);
       return;
     }
-    var totalPages = Math.ceil(bank.length / PAGE_SIZE);
+    var totalPages = Math.ceil(items.length / PAGE_SIZE);
     if (managePage >= totalPages) managePage = 0;
     var start = managePage * PAGE_SIZE;
-    var end = Math.min(start + PAGE_SIZE, bank.length);
-    var pageItems = [];
-    for (var i = start; i < end; i++) pageItems.push({ q: bank[i], idx: i });
-    pageItems.forEach(function (item) {
+    items.slice(start, start + PAGE_SIZE).forEach(function (item) {
       var q = item.q;
       var idx = item.idx;
       var div = document.createElement("div");
@@ -1307,7 +1426,7 @@
       checkbox.addEventListener("change", function () {
         if (checkbox.checked) selectedQuestions.add(q);
         else selectedQuestions.delete(q);
-        updateManageSelection();
+        updateManageSelection(items.length);
       });
       div.querySelector(".detail").addEventListener("click", function () { openDetail(idx); });
       div.querySelector(".edit").addEventListener("click", function () { openEdit(idx); });
@@ -1434,7 +1553,7 @@
     if (editingSelection) title += " " + (idx + 1) + " · Còn " + selectedQuestions.size + " câu đã chọn";
     document.getElementById("editTitle").textContent = title;
     saveQuestionButton.textContent = editingSelection && selectedQuestions.size > 1 ? "Lưu và sửa tiếp" : "Lưu";
-    document.getElementById("fTopic").value = q ? (q.topic || "") : "";
+    document.getElementById("fTopic").value = q ? (q.topic || "") : (manageTopic || "");
     document.getElementById("fQuestion").value = q ? q.question : "";
     document.getElementById("fExplain").value = q ? (q.explanation || "") : "";
     document.getElementById("fType").value = q ? q.type : "mcq";
@@ -1838,6 +1957,11 @@
 
   /* ---------------- Khởi động ---------------- */
   function bootstrap() {
+    if (localTestMode) {
+      if (btnLogout) btnLogout.classList.add("hidden");
+      loadSubjects().then(showApp);
+      return;
+    }
     consumeUrlToken();
     if (getToken()) {
       api("/api/me").then(function (res) {
