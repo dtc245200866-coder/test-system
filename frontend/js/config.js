@@ -3,5 +3,5 @@
 window.APP_CONFIG = {
   API_BASE: "",
   // Bật để kiểm thử trực tiếp với dữ liệu lưu trong trình duyệt.
-  LOCAL_TEST_MODE: true
+  LOCAL_TEST_MODE: false
 };

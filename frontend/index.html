@@ -79,6 +79,7 @@
         <button class="side-item active" data-view="quiz"> Làm bài</button>
         <button class="side-item" data-view="manage"> Quản lý câu hỏi</button>
         <button class="side-item" data-view="history">Lịch sử làm bài</button>
+        <button class="side-item" data-view="account">Tài khoản</button>
       </nav>
       <div class="side-section">
         <div class="side-label">Ôn theo môn học nhé</div>
@@ -224,6 +225,19 @@
         </div>
         <p id="historyEmpty" class="hint hidden">Chưa có lần làm bài nào được lưu.</p>
         <div id="historyList" class="history-list"></div>
+      </section>
+      <section id="view-account" class="view" aria-labelledby="accountTitle">
+        <h2 id="accountTitle">Tài khoản</h2>
+        <dl class="account-details">
+          <dt>Email</dt>
+          <dd id="accountEmail"></dd>
+        </dl>
+        <div class="account-actions">
+          <label class="check-row">
+            <input type="checkbox" id="accountRemember"> Ghi nhớ đăng nhập trên thiết bị này
+          </label>
+          <button type="button" id="btnAccountLogout" class="btn danger">Đăng xuất</button>
+        </div>
       </section>
     </main>
   </div>

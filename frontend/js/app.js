@@ -32,10 +32,14 @@
   var TOKEN_KEY = "quiz_auth_token_v1";
   var authToken = null; // token phiên hiện tại (chỉ ở bộ nhớ nếu không "ghi nhớ")
   var userId = null; // id người dùng đang đăng nhập
+  var userEmail = "";
   var pendingSubjectSave = Promise.resolve();
 
   function getToken() {
     if (authToken) return authToken;
+    return getRememberedToken();
+  }
+  function getRememberedToken() {
     try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
   }
   function setToken(token, remember) {
@@ -278,6 +282,7 @@
     if (name === "quiz") renderHome();
     if (name === "manage") renderManage();
     if (name === "history") renderHistory();
+    if (name === "account") renderAccount();
   }
 
   /* ---------------- Định tuyến URL (hash) ---------------- */
@@ -310,6 +315,7 @@
   function viewToRoute(view) {
     if (view === "manage") return "quan-ly";
     if (view === "history") return "lich-su";
+    if (view === "account") return "tai-khoan";
     return "on-tap";
   }
   function navigate(route) {
@@ -341,6 +347,10 @@
 
     if (section === "lich-su") {
       setActiveView("history");
+      return;
+    }
+    if (section === "tai-khoan" && !localTestMode) {
+      setActiveView("account");
       return;
     }
 
@@ -1915,6 +1925,11 @@
       .then(function (res) {
         setToken(res.token, remember);
         userId = res.userId;
+        userEmail = res.email;
+        offlineMode = false;
+        document.getElementById("authPassword").value = "";
+        document.getElementById("authConfirm").value = "";
+        setAuthMsg("");
         loadSubjects().then(showApp);
       })
       .catch(function (err) {
@@ -1923,13 +1938,39 @@
   }
 
   function doLogout() {
-    api("/api/logout", { method: "POST" }).then(function () {}, function () { /* bỏ qua lỗi mạng */ });
+    var token = getToken();
+    if (token) {
+      pendingSubjectSave.then(function () {
+        return api("/api/logout", { method: "POST", token: token });
+      }).catch(function () { /* phiên cục bộ đã được xóa */ });
+    }
     clearToken();
     userId = null;
+    userEmail = "";
+    offlineMode = false;
     subjects = [];
     currentSubjectId = null;
+    selectedQuestions.clear();
+    setAuthMode("login");
+    showAuthScreen();
     navigate("dang-nhap");
   }
+
+  var accountRemember = document.getElementById("accountRemember");
+  function renderAccount() {
+    document.getElementById("accountEmail").textContent = userEmail || "Không thể xác minh email khi ngoại tuyến.";
+    accountRemember.checked = !!getRememberedToken();
+    accountRemember.disabled = !userId;
+  }
+  accountRemember.addEventListener("change", function () {
+    var token = getToken();
+    if (!token || !userId) { renderAccount(); return; }
+    var remember = accountRemember.checked;
+    setToken(token, remember);
+    renderAccount();
+    if (accountRemember.checked !== remember) toast("Không thể cập nhật cài đặt ghi nhớ trên thiết bị này.");
+  });
+  document.getElementById("btnAccountLogout").addEventListener("click", doLogout);
 
   var authForm = document.getElementById("authForm");
   if (authForm) authForm.addEventListener("submit", function (e) { e.preventDefault(); doAuth(); });
@@ -1959,6 +2000,7 @@
   function bootstrap() {
     if (localTestMode) {
       if (btnLogout) btnLogout.classList.add("hidden");
+      document.querySelector('[data-view="account"]').classList.add("hidden");
       loadSubjects().then(showApp);
       return;
     }
@@ -1966,6 +2008,7 @@
     if (getToken()) {
       api("/api/me").then(function (res) {
         userId = res.userId;
+        userEmail = res.email;
         return loadSubjects().then(showApp);
       }).catch(function (err) {
         if (err.status === 401) {

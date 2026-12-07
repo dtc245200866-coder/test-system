@@ -41,6 +41,13 @@ img.brand-icon {
 }
 .side-item:hover { background: var(--chip); }
 .side-item.active { background: var(--primary); color: #fff; }
+.account-details {
+  margin: 0 0 16px; padding: 12px 14px; background: var(--card);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.account-details dt { color: var(--muted); }
+.account-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 
 .side-section { margin-top: 22px; }
 .side-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 0 4px; margin-bottom: 8px; }
