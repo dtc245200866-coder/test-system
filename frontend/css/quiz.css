@@ -20,11 +20,11 @@
 .subject-icon {
   flex: none; width: 38px; height: 38px; border-radius: 10px;
   background: linear-gradient(135deg, var(--primary), #7c3aed);
-  color: #fff; display: grid; place-items: center; font-size: 17px;
+  color: #fff; display: grid; place-items: center; font-size: 1.0625rem;
 }
 .subject-item .s-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .subject-item .s-name { font-weight: 600; line-height: 1.3; }
-.subject-item .s-count { color: var(--muted); font-size: 12.5px; }
+.subject-item .s-count { color: var(--muted); font-size: 0.78125rem; }
 .topic-list {
   display: grid; gap: 8px; margin: 8px 0 0 18px; padding-left: 12px;
   border-left: 2px solid var(--border);
@@ -40,15 +40,15 @@
 .topic-item[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
 .topic-item .t-name { overflow-wrap: anywhere; }
 .topic-item .t-name { font-weight: 600; }
-.topic-item .t-count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.topic-item .t-count { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
 .quiz-home-actions { margin-top: 14px; }
-.check-row { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.check-row { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--muted); cursor: pointer; }
 
 /* Thanh tiến độ */
 .quiz-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .quiz-top .progress-text { flex: 1; }
 .quiz-top-actions { display: flex; align-items: center; gap: 8px; }
-.progress-text { font-weight: 600; color: var(--muted); font-size: 14px; }
+.progress-text { font-weight: 600; color: var(--muted); font-size: 0.875rem; }
 .progress-bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
 .progress-fill { height: 100%; background: var(--primary); width: 0; transition: width .25s; }
 
@@ -57,9 +57,9 @@
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 20px; box-shadow: var(--shadow);
 }
-.q-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 10px; border-radius: 999px; margin-bottom: 10px; }
+.q-tag { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 10px; border-radius: 999px; margin-bottom: 10px; }
 .q-type-tag { margin-left: 6px; color: var(--muted); background: var(--border); }
-.q-text { font-size: 16.5px; font-weight: 600; margin: 0 0 16px; }
+.q-text { font-size: 1.03125rem; font-weight: 600; margin: 0 0 16px; }
 
 /* Đáp án trắc nghiệm */
 .option {
@@ -72,7 +72,7 @@
 .option .opt-letter {
   flex: none; width: 26px; height: 26px; border-radius: 50%;
   background: var(--chip); border: 1px solid var(--chip-border); color: var(--text);
-  display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  display: grid; place-items: center; font-weight: 700; font-size: 0.8125rem;
 }
 .option.selected .opt-letter { background: var(--primary); color: #fff; border-color: var(--primary); }
 .option.correct { border-color: var(--correct); background: var(--correct-soft); }
@@ -100,8 +100,8 @@
 .drag-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 560px) { .drag-zone { grid-template-columns: 1fr; } }
 .drag-pool { display: flex; flex-direction: column; gap: 8px; }
-.drag-pool h4, .drag-targets h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
-.drag-hint { margin: -4px 0 10px; font-size: 12px; color: var(--muted); }
+.drag-pool h4, .drag-targets h4 { margin: 0 0 8px; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.drag-hint { margin: -4px 0 10px; font-size: 0.75rem; color: var(--muted); }
 .chip {
   border: 1.5px solid var(--chip-border); background: var(--chip); border-radius: 10px;
   padding: 10px 12px; cursor: grab; font-weight: 600; text-align: center; user-select: none;
@@ -112,10 +112,10 @@
   border: 2px dashed var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
   min-height: 56px; cursor: pointer;
 }
-.drag-target .target-text { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
+.drag-target .target-text { font-size: 0.84375rem; color: var(--muted); margin-bottom: 8px; }
 .drag-target .slot {
   border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 10px;
-  min-height: 38px; display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; font-size: 14px; gap: 8px;
+  min-height: 38px; display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; font-size: 0.875rem; gap: 8px;
   background: var(--card); color: var(--muted);
 }
 .drag-target .slot.filled { color: var(--text); }
@@ -123,7 +123,7 @@
 .chip-mini {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--chip); border: 1px solid var(--chip-border); border-radius: 8px;
-  padding: 3px 8px; font-size: 13px; font-weight: 600; color: var(--text);
+  padding: 3px 8px; font-size: 0.8125rem; font-weight: 600; color: var(--text);
 }
 .chip-mini .rm { cursor: pointer; color: var(--muted); font-weight: 700; margin-left: 2px; }
 .drag-target.correct { border-color: var(--correct); background: var(--correct-soft); }
@@ -133,7 +133,7 @@
 .quiz-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .feedback {
   margin-top: 16px; padding: 14px 16px; border-radius: 10px; display: none;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
 }
 .feedback.show { display: block; }
 .feedback.ok { background: var(--correct-soft); border: 1px solid var(--correct); color: var(--correct); }
@@ -142,7 +142,7 @@
 
 /* Kết quả */
 .quiz-result { text-align: center; }
-.score-big { font-size: 52px; font-weight: 800; color: var(--primary); }
+.score-big { font-size: 3.25rem; font-weight: 800; color: var(--primary); }
 .score-msg { color: var(--muted); }
 .wrong-list { text-align: left; margin: 20px auto; max-width: 640px; }
 .wrong-item {
@@ -150,7 +150,7 @@
   border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; text-align: left;
 }
 .wrong-item .wi-q { font-weight: 600; }
-.wrong-item .wi-a { color: var(--correct); font-size: 14px; margin-top: 4px; }
+.wrong-item .wi-a { color: var(--correct); font-size: 0.875rem; margin-top: 4px; }
 .result-actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
 
 /* Lịch sử kết quả */
@@ -164,14 +164,14 @@
 }
 .history-item .hi-main { flex: 1; min-width: 0; }
 .history-item .hi-subject { font-weight: 600; line-height: 1.3; }
-.history-item .hi-meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.history-item .hi-score { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.history-item .hi-meta { color: var(--muted); font-size: 0.78125rem; margin-top: 2px; }
+.history-item .hi-score { font-weight: 700; font-size: 0.9375rem; white-space: nowrap; }
 .history-item .hi-score.good { color: var(--correct); }
 .history-item .hi-score.mid { color: var(--flag); }
 .history-item .hi-score.bad { color: var(--wrong); }
 .history-item .hi-del {
   flex: none; width: 30px; height: 30px; border-radius: 8px;
   border: 1px solid var(--border); background: transparent; color: var(--muted);
-  cursor: pointer; font-size: 14px; line-height: 1;
+  cursor: pointer; font-size: 0.875rem; line-height: 1;
 }
 .history-item .hi-del:hover { color: var(--wrong); border-color: var(--wrong); }

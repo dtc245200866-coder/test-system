@@ -166,7 +166,9 @@
         </div>
         <div class="manage-subject-bar">
           <button type="button" id="btnAddTopic" class="btn secondary sm">＋ Thêm chủ đề</button>
-          <button id="btnRenameSubject" class="btn ghost sm">Đổi tên</button>
+          <button type="button" id="btnRenameTopic" class="btn ghost sm" disabled title="Chọn một chủ đề ở trên trước">✏️ Đổi tên chủ đề</button>
+          <button type="button" id="btnDelTopic" class="btn ghost sm danger-text" disabled title="Chọn một chủ đề ở trên trước">🗑 Xóa chủ đề</button>
+          <button id="btnRenameSubject" class="btn ghost sm">Đổi tên môn</button>
           <button id="btnDelSubject" class="btn ghost sm danger-text">Xóa môn</button>
         </div>
         <input type="file" id="importDocFile" accept=".docx,.pdf,.txt,.jpg,.jpeg,.png" class="hidden">
@@ -259,7 +261,7 @@
         </label>
         <div class="modal-actions">
           <button type="button" id="btnCancelTopic" class="btn secondary">Hủy</button>
-          <button type="submit" class="btn primary">Thêm</button>
+          <button type="submit" id="btnSubmitTopic" class="btn primary">Thêm</button>
         </div>
       </form>
     </div>

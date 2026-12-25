@@ -704,14 +704,14 @@
   }
 
   function bindDragEvents(card, q) {
-    // HTML5 drag & drop
+    // HTML5 drag & drop (máy tính)
     card.querySelectorAll(".chip").forEach(function (chip) {
       chip.addEventListener("dragstart", function (e) {
         e.dataTransfer.setData("text/plain", chip.dataset.term);
         chip.classList.add("selected-chip");
       });
       chip.addEventListener("dragend", function () { chip.classList.remove("selected-chip"); });
-      // click để chọn / bỏ chọn
+      // click / chạm để chọn / bỏ chọn khái niệm
       chip.addEventListener("click", function () {
         if (quiz.answered) return;
         var ti = parseInt(chip.dataset.term, 10);
@@ -720,6 +720,15 @@
         dragState.selected = (dragState.selected === ti) ? null : ti;
         chip.classList.toggle("selected-chip", dragState.selected === ti);
       });
+      chip.addEventListener("touchstart", function (e) {
+        e.preventDefault();
+        if (quiz.answered) return;
+        var ti = parseInt(chip.dataset.term, 10);
+        if (assignedTargetOf(ti) != null) return;
+        card.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected-chip"); });
+        dragState.selected = (dragState.selected === ti) ? null : ti;
+        chip.classList.toggle("selected-chip", dragState.selected === ti);
+      }, { passive: false });
     });
 
     card.querySelectorAll(".drag-target").forEach(function (target) {
@@ -729,11 +738,18 @@
         var ti = parseInt(e.dataTransfer.getData("text/plain"), 10);
         placeTerm(card, q, ti, parseInt(target.dataset.target, 10));
       });
+      // click / chạm để gán khái niệm đã chọn vào phát biểu
       target.addEventListener("click", function () {
         if (quiz.answered) return;
         if (dragState.selected == null) return;
         placeTerm(card, q, dragState.selected, parseInt(target.dataset.target, 10));
       });
+      target.addEventListener("touchend", function (e) {
+        e.preventDefault();
+        if (quiz.answered) return;
+        if (dragState.selected == null) return;
+        placeTerm(card, q, dragState.selected, parseInt(target.dataset.target, 10));
+      }, { passive: false });
     });
   }
 
@@ -1215,36 +1231,150 @@
 
   var addTopicButton = document.getElementById("btnAddTopic");
   var topicModal = document.getElementById("topicModal");
+  var topicForm = document.getElementById("topicForm");
+  var topicModalTitle = document.getElementById("topicModalTitle");
   var topicName = document.getElementById("topicName");
+  var btnRenameTopic = document.getElementById("btnRenameTopic");
+  var btnDelTopic = document.getElementById("btnDelTopic");
+  var btnSubmitTopic = document.getElementById("btnSubmitTopic");
 
-  addTopicButton.addEventListener("click", function () {
+  // Chủ đề đang được chọn trong bảng quản lý (null = toàn môn, các nút bị tạm tắt)
+  var selectedManageTopic = null;
+  var topicEditId = null;
+
+  // Bật/tắt "Đổi tên chủ đề" / "Xóa chủ đề" theo việc đã chọn chủ đề
+  function updateTopicActions() {
+    var hasTopic = !!selectedManageTopic;
+    btnRenameTopic.disabled = !hasTopic;
+    btnDelTopic.disabled = !hasTopic;
+    if (hasTopic) {
+      btnRenameTopic.title = "Đổi tên chủ đề \"" + selectedManageTopic + "\"";
+      btnDelTopic.title = "Xóa chủ đề \"" + selectedManageTopic + "\"";
+    } else {
+      btnRenameTopic.title = "Chọn một chủ đề ở trên trước";
+      btnDelTopic.title = "Chọn một chủ đề ở trên trước";
+    }
+    if (btnSubmitTopic) btnSubmitTopic.textContent = topicEditId ? "Lưu" : "Thêm";
+  }
+
+  // Mở modal ở chế độ thêm mới
+  function openAddTopicModal() {
     var subject = currentSubject();
     if (!subject) return;
-    document.getElementById("topicModalTitle").textContent = "Thêm chủ đề · " + subject.name;
+    topicEditId = null;
+    topicModalTitle.textContent = "Thêm chủ đề · " + subject.name;
     topicName.value = "";
     topicModal.classList.remove("hidden");
     topicName.focus();
+  }
+
+  // Mở modal ở chế độ đổi tên chủ đề đang chọn
+  function openRenameTopicModal() {
+    if (!selectedManageTopic) return;
+    topicEditId = selectedManageTopic;
+    topicModalTitle.textContent = "Đổi tên chủ đề · " + currentSubject().name;
+    topicName.value = selectedManageTopic;
+    topicModal.classList.remove("hidden");
+    topicName.focus();
+    topicName.select();
+  }
+
+  // Đổi tên chủ đề: cập nhật tên chủ đề trong danh sách và tên "topic" của mọi câu hỏi
+  function renameTopic(oldName, newName) {
+    var subject = currentSubject();
+    if (!subject) return;
+    if (!subject.topics) subject.topics = [];
+    var idx = subject.topics.findIndex(function (t) { return t === oldName; });
+    if (idx === -1) subject.topics.push(newName);
+    else subject.topics[idx] = newName;
+    subject.questions.forEach(function (q) {
+      if (q.topic === oldName) q.topic = newName;
+    });
+    saveSubjects();
+    manageTopic = newName;
+    selectedManageTopic = newName;
+    renderManage();
+    renderHome();
+    updateTopicActions();
+    toast("Đã đổi tên chủ đề thành \"" + newName + "\".");
+  }
+
+  // Xóa chủ đề: xóa hết câu hỏi thuộc chủ đề và gỡ chủ đề khỏi danh sách
+  function deleteTopic(topicToDelete) {
+    var subject = currentSubject();
+    if (!subject) return;
+    var removedQuestions = (subject.questions || []).filter(function (q) {
+      return questionTopic(q) === topicToDelete;
+    }).length;
+    var topics = Array.isArray(subject.topics) ? subject.topics : [];
+    if (removedQuestions === 0 && topics.indexOf(topicToDelete) === -1) {
+      toast("Chủ đề này không tồn tại hoặc không có câu hỏi nào để xóa.");
+      return;
+    }
+    subject.questions = (subject.questions || []).filter(function (q) {
+      return questionTopic(q) !== topicToDelete;
+    });
+    if (Array.isArray(subject.topics)) {
+      subject.topics = subject.topics.filter(function (t) { return t !== topicToDelete; });
+    }
+    if (manageTopic === topicToDelete) manageTopic = null;
+    selectedManageTopic = null;
+    saveSubjects();
+    renderManage();
+    renderHome();
+    updateTopicActions();
+    toast("Đã xóa chủ đề \"" + topicToDelete + "\""
+      + (removedQuestions ? " cùng " + removedQuestions + " câu hỏi." : "."));
+  }
+
+  addTopicButton.addEventListener("click", openAddTopicModal);
+  btnRenameTopic.addEventListener("click", openRenameTopicModal);
+  btnDelTopic.addEventListener("click", function () {
+    if (!selectedManageTopic) return;
+    askConfirm('Xóa chủ đề "' + selectedManageTopic + '"?\n\n'
+      + 'Toàn bộ câu hỏi thuộc chủ đề này cũng sẽ bị xóa. Hành động này không thể hoàn tác.',
+      "Xóa chủ đề", function () {
+        deleteTopic(selectedManageTopic);
+      });
   });
 
   document.getElementById("btnCancelTopic").addEventListener("click", function () {
     topicModal.classList.add("hidden");
-    addTopicButton.focus();
+    topicEditId = null;
+    updateTopicActions();
   });
 
-  document.getElementById("topicForm").addEventListener("submit", function (event) {
+  topicForm.addEventListener("submit", function (event) {
     event.preventDefault();
     var subject = currentSubject();
     if (!subject) return;
     var name = topicName.value.trim().normalize("NFC");
     if (!name) { toast("Vui lòng nhập tên chủ đề."); return; }
+    if (topicEditId && topicEditId === name) {
+      topicModal.classList.add("hidden");
+      topicEditId = null;
+      updateTopicActions();
+      return;
+    }
     var duplicate = Array.from(getTopicCounts(subject).keys()).some(function (topic) {
       return topic.trim().normalize("NFC").toLowerCase() === name.toLowerCase();
     });
     if (duplicate) { toast("Chủ đề này đã có trong môn học."); return; }
+
+    if (topicEditId) {
+      var oldName = topicEditId;
+      topicEditId = null;
+      renameTopic(oldName, name);
+      topicModal.classList.add("hidden");
+      updateTopicActions();
+      return;
+    }
+
     if (!subject.topics) subject.topics = [];
     subject.topics.push(name);
     saveSubjects();
     topicModal.classList.add("hidden");
+    updateTopicActions();
     selectManageTopic(name);
     renderHome();
   });
@@ -1379,15 +1509,19 @@
       selectedQuestions.clear();
       lastManageSubjectId = currentSubjectId;
     }
+    var subject = currentSubject();
     var list = document.getElementById("manageList");
     list.innerHTML = "";
     var bank = getBank();
-    var subject = currentSubject();
+    // Đồng bộ chủ đề đang chọn với danh sách (null = toàn môn) để bật/tắt chức năng
+    selectedManageTopic = manageTopic;
     if (manageTopic !== null && (!subject || !getTopicCounts(subject).has(manageTopic))) {
       manageTopic = null;
+      selectedManageTopic = null;
       managePage = 0;
     }
     renderManageSubjects();
+    updateTopicActions();
     var items = [];
     bank.forEach(function (q, idx) {
       if (matchesManageTopic(q)) items.push({ q: q, idx: idx });
